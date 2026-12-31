@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Adds demo stations and Tonveil servers to a test installation. Missing ones are added again, existing
+ * Adds demo stations, Tonveil servers and DJs to a test installation. Missing ones are added again, existing
  * ones stay as they are; those without an older history get a made-up one.
  * Development only, not part of the package.
  *
@@ -28,6 +28,7 @@ use Forenkern\User\Groups;
 require __DIR__ . '/TestInstallation.php';
 require __DIR__ . '/TestTonveil.php';
 require __DIR__ . '/DemoServers.php';
+require __DIR__ . '/DemoDjs.php';
 
 /** Stations in all the states and variants the pages have to cope with. */
 final class DemoData
@@ -96,8 +97,9 @@ final class DemoData
         }
 
         $servers = new DemoServers($this->app)->run($tonveil);
+        $djs = new DemoDjs($this->app)->run($this->group());
 
-        return \sprintf('Added %d demo stations, the history of %d and %d servers.', $added, $filled, $servers);
+        return \sprintf('Added %d demo stations, the history of %d, %d servers and %d DJs.', $added, $filled, $servers, $djs);
     }
 
     /** Three days of titles, more than some stations show. False if there is an older history. */

@@ -21,6 +21,7 @@ The package is in early development.
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
 - A crew area which shows what the streams are doing and lets the crew skip titles, put a waiting DJ on air and disconnect DJs
+- DJs: members choose their own password for sending live and find the connection data; the station page shows who is on air
 - User interface in English and German
 
 The visibility protects the pages of a station only: whoever knows the stream address can always listen.
@@ -77,9 +78,24 @@ The page `radio/crew` shows every active Tonveil station, whoever may see it on 
 - "Crew sees the next title" in the settings of the radio shows the title which the AutoDJ plays next, off at first. The German collecting society GVL forbids web radios previews of their program: check what your licences allow.
 - Every open crew page asks Tonveil for each station every five seconds; it is meant for a team.
 
+### DJs
+
+DJs send directly to Tonveil; the website manages their accounts. Two rights, which groups do not have at first: "Be a DJ" and "Manage DJs".
+
+- A member needs the right "Be a DJ" and an entry under "DJs" in the admin panel, which names the stations on which they may send. One entry and one account per server.
+- The member then chooses user name and password on the page `radio/dj`, linked in the account. The password goes straight to Tonveil and is never stored by the website, which asks for the password of the member again before.
+- An account which exists on the server already can be linked when the DJ is added. It is never taken over just because its name matches. Its old password stays valid until the member sets a new one.
+- For a managed account the website decides: it sets the name of the member as display name and allows exactly the chosen stations, access to other streams is withdrawn. Without the right, or while banned, the account has no stream at all. Disabling an account in Tonveil stays untouched.
+- Removing a DJ or deleting the member deletes the account on the server, later if it cannot be reached. Losing the access ends a running broadcast. In the admin panel this happens at once; bans, deleted members and changed rights of a group take up to five minutes, without a cron job of the server until the next visit.
+- After a changed server address, or if an account is gone on the server, nothing happens to it until that is confirmed in the DJ list.
+- The API key needs the rights `djs:read` and `djs:write` and must not be restricted to streams (manager or admin).
+- Shoutcast and Icecast programs do not work with Tonveil. DJs send with `djclient`.
+- The station page shows a DJ who is on air with avatar and profile link, never one who only waits.
+- Deleting a server here, or removing the package, leaves the accounts in Tonveil with their access: delete them there if they should not send any more.
+
 ## Requirements
 
-- Forenkern 1.0.16 or newer (1.x)
+- Forenkern 1.0.18 or newer (1.x)
 - PHP 8.4 or newer, with the curl extension (libcurl 7.85 or newer) for title, listeners and Tonveil
 
 ## Development
