@@ -31,9 +31,14 @@ final class Transport
     /**
      * @param string|null $caFile own certificate authorities, for tests
      * @param (Closure(CurlHandle, int, mixed): bool)|null $setOption replaces curl_setopt(), for tests
+     * @param int $writeSeconds longer for changes: stopping a stream can take a while
      */
-    public function __construct(private readonly ?string $caFile = null, private readonly int $seconds = 5, ?Closure $setOption = null)
-    {
+    public function __construct(
+        private readonly ?string $caFile = null,
+        private readonly int $seconds = 5,
+        ?Closure $setOption = null,
+        private readonly int $writeSeconds = 15,
+    ) {
         // Not curl_setopt(...): it cannot be referenced without the extension.
         $this->setOption = $setOption ?? static fn(CurlHandle $handle, int $option, mixed $value): bool => curl_setopt($handle, $option, $value);
     }
@@ -54,6 +59,24 @@ final class Transport
     }
 
     /**
+     * A request which changes something. The certificate is checked as for get().
+     *
+     * @param array<string, mixed>|null $body
+     *
+     * @throws TonveilException
+     */
+    public function send(
+        string $method,
+        ServerAddress $address,
+        string $path,
+        ?string $pin,
+        #[\SensitiveParameter] ?string $key,
+        ?array $body = null,
+    ): Answer {
+        return $this->request($address->url($path), $pin, $key, verify: $pin === null, method: $method, body: $body);
+    }
+
+    /**
      * Asks without any check of the certificate and without a key, to show it for confirmation.
      *
      * @throws TonveilException
@@ -63,13 +86,20 @@ final class Transport
         return $this->request($address->url($path), null, null, verify: false);
     }
 
-    private function request(string $url, ?string $pin, #[\SensitiveParameter] ?string $key, bool $verify): Answer
-    {
+    /** @param array<string, mixed>|null $body */
+    private function request(
+        string $url,
+        ?string $pin,
+        #[\SensitiveParameter] ?string $key,
+        bool $verify,
+        string $method = 'GET',
+        ?array $body = null,
+    ): Answer {
         if (!self::available()) {
             throw new TonveilException(TonveilError::Unsupported);
         }
         $handle = curl_init();
-        $body = '';
+        $answer = '';
         $retryAfter = null;
         $options = [
             CURLOPT_URL => $url,
@@ -78,7 +108,7 @@ final class Transport
             CURLOPT_PROXY => '',
             CURLOPT_NOSIGNAL => true,
             CURLOPT_CONNECTTIMEOUT => self::CONNECT_SECONDS,
-            CURLOPT_TIMEOUT => $this->seconds,
+            CURLOPT_TIMEOUT => $method === 'GET' ? $this->seconds : $this->writeSeconds,
             CURLOPT_SSLVERSION => CURL_SSLVERSION_TLSv1_2,
             CURLOPT_SSL_VERIFYPEER => $verify,
             CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
@@ -92,11 +122,11 @@ final class Transport
 
                 return strlen($line);
             },
-            CURLOPT_WRITEFUNCTION => static function (CurlHandle $handle, string $data) use (&$body): int {
-                if (strlen($body) + strlen($data) > self::MAX_BYTES) {
+            CURLOPT_WRITEFUNCTION => static function (CurlHandle $handle, string $data) use (&$answer): int {
+                if (strlen($answer) + strlen($data) > self::MAX_BYTES) {
                     return 0;
                 }
-                $body .= $data;
+                $answer .= $data;
 
                 return strlen($data);
             },
@@ -110,23 +140,42 @@ final class Transport
         foreach ($options as $option => $value) {
             $this->set($handle, $option, $value);
         }
+        $headers = [];
+        if ($method !== 'GET') {
+            $options = [CURLOPT_CUSTOMREQUEST => $method];
+            if ($body === null) {
+                $headers[] = 'Content-Length: 0';
+            } else {
+                $options[CURLOPT_POSTFIELDS] = json_encode($body, JSON_THROW_ON_ERROR);
+                $headers[] = 'Content-Type: application/json';
+            }
+            foreach ($options as $option => $value) {
+                $this->set($handle, $option, $value);
+            }
+        }
         // The key is only added once every check of the certificate is in place.
         if ($key !== null) {
-            $this->set($handle, CURLOPT_HTTPHEADER, [\sprintf('Authorization: Bearer %s', $key)]);
+            $headers[] = \sprintf('Authorization: Bearer %s', $key);
+        }
+        if ($headers !== []) {
+            $this->set($handle, CURLOPT_HTTPHEADER, $headers);
         }
 
         if (curl_exec($handle) === false) {
-            throw new TonveilException(match (curl_errno($handle)) {
-                CURLE_SSL_PINNEDPUBKEYNOTMATCH, CURLE_SSL_CACERT => TonveilError::Certificate,
-                CURLE_WRITE_ERROR => TonveilError::Answer,
-                default => TonveilError::Unreachable,
-            });
+            throw new TonveilException(
+                match (curl_errno($handle)) {
+                    CURLE_SSL_PINNEDPUBKEYNOTMATCH, CURLE_SSL_CACERT => TonveilError::Certificate,
+                    CURLE_WRITE_ERROR => TonveilError::Answer,
+                    default => TonveilError::Unreachable,
+                },
+                unknown: $method !== 'GET' && curl_getinfo($handle, CURLINFO_REQUEST_SIZE) > 0,
+            );
         }
         $chain = curl_getinfo($handle, CURLINFO_CERTINFO);
 
         return new Answer(
             curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
-            $body,
+            $answer,
             $retryAfter,
             (string)($chain[0]['Cert'] ?? ''),
         );
