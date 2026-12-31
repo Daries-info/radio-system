@@ -57,6 +57,7 @@ return [
     'radio.m3u' => 'M3U-Datei',
     'radio.player.title' => 'Radio-Player',
     'radio.player.play' => 'Abspielen',
+    'radio.player.external_only' => 'Dieser Sender sendet ohne HTTPS und lässt sich nicht auf der Webseite abspielen. Nutze einen externen Player.',
     'radio.player.stop' => 'Stopp',
     'radio.player.resume' => 'Weiterhören',
     'radio.player.connecting' => 'Verbinde …',

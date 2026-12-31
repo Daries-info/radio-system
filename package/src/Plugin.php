@@ -15,10 +15,12 @@ namespace Daries\Radio;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
+use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Forenkern\App;
 use Forenkern\Package\Registrar;
+use Forenkern\View\Html;
 use Forenkern\User\Permission;
 use Forenkern\User\User;
 
@@ -33,6 +35,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->permission(new Permission('daries.radio-system.stations', 'admin'));
 
         $this->website($register, $register->app);
+        $this->player($register, $register->app);
         $this->administration($register, $register->app);
     }
 
@@ -40,7 +43,6 @@ final class Plugin implements \Forenkern\Package\Plugin
     {
         // No right on the routes: the controller answers members without access with "not found".
         $register->get('radio', [StationController::class, 'index']);
-        $register->get('radio/player', [PlayerController::class, 'show']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
@@ -66,6 +68,16 @@ final class Plugin implements \Forenkern\Package\Plugin
                 yield [$station->path(), $station->updatedAt];
             }
         });
+    }
+
+    private function player(Registrar $register, App $app): void
+    {
+        $bar = new PlayerBar($app);
+        $register->get('radio/player', [PlayerController::class, 'show']);
+        $register->hook('page.footer', static fn(): Html => new Html($bar->html()));
+        $register->css('bar.css', when: $bar->shown(...));
+        // The play button of a station needs the script without a bar too.
+        $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || str_starts_with($app->request->path, 'radio/station/'));
     }
 
     private function administration(Registrar $register, App $app): void

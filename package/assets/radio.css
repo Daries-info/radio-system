@@ -81,6 +81,8 @@
   min-width: 0;
 }
 
-.rs-description + h2 {
+.rs-description + h2,
+.rs-action + h2,
+.rs-description + .muted + h2 {
   margin-top: 1.25rem;
 }
