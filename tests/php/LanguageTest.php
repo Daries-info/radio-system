@@ -31,6 +31,22 @@ final class LanguageTest extends TestCase
         }
     }
 
+    /** The package checker does not see all texts which Forenkern expects. */
+    public function testTextsForRightsAndLogExist(): void
+    {
+        $keys = $this->keys('en');
+        foreach ([
+            'perm.daries.radio-system.view',
+            'perm.daries.radio-system.stations',
+            'permcat.radio',
+            'log.radio.station.create',
+            'log.radio.station.update',
+            'log.radio.station.delete',
+        ] as $key) {
+            self::assertContains($key, $keys);
+        }
+    }
+
     /** @return list<string> */
     private function keys(string $language): array
     {
