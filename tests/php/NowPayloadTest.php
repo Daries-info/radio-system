@@ -30,9 +30,13 @@ final class NowPayloadTest extends TestCase
             ['online' => true, 'artist' => 'Artist', 'title' => 'Title', 'listeners' => 7],
             NowPayload::now(Station::fromRow(['show_listeners' => 1]), $status),
         );
+        $plays = [new Play(2, 'Artist', 'Before', 100)];
+        $time = static fn(int $time): string => \sprintf('@%d', $time);
+        $now = ['online' => true, 'artist' => 'Artist', 'title' => 'Title'];
         self::assertSame(
-            [['time' => '@100', 'song' => 'Artist - Title']],
-            NowPayload::plays([new Play(3, 'Artist', 'Title', 100)], static fn(int $time): string => \sprintf('@%d', $time)),
+            $now + ['plays' => [['time' => '@100', 'song' => 'Artist - Before']]],
+            NowPayload::recent(Station::fromRow(['source' => 'icecast']), $status, $plays, $time),
         );
+        self::assertSame($now, NowPayload::recent(Station::fromRow(['source' => 'icecast', 'show_history' => 0]), $status, $plays, $time));
     }
 }

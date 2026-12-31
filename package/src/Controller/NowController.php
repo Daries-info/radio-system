@@ -45,12 +45,8 @@ final class NowController extends Controller
         }
         $now = time();
         [$status, $plays] = new StationNews($this->app->db)->read($station, $now);
-        $data = NowPayload::now($station, $status);
-        if ($station->hasHistory()) {
-            $data['plays'] = NowPayload::plays($plays, new PlayTimes($this->app->timezone, $now)->of(...));
-        }
 
-        return $this->answer($data);
+        return $this->answer(NowPayload::recent($station, $status, $plays, new PlayTimes($this->app->timezone, $now)->of(...)));
     }
 
     /** The station, after its server was asked if it is due. Null if the visitor may not ask for it. */

@@ -30,6 +30,23 @@ final class NowPayload
     }
 
     /**
+     * now() plus the earlier titles, which a station may keep to itself.
+     *
+     * @param list<Play> $plays
+     * @param Closure(int): string $time
+     * @return array{online: bool|null, artist: string, title: string, listeners?: int|null, plays?: list<array{time: string, song: string}>}
+     */
+    public static function recent(Station $station, Status $status, array $plays, Closure $time): array
+    {
+        $data = self::now($station, $status);
+        if ($station->hasHistory()) {
+            $data['plays'] = self::plays($plays, $time);
+        }
+
+        return $data;
+    }
+
+    /**
      * @param list<Play> $plays
      * @param Closure(int): string $time
      * @return list<array{time: string, song: string}>
