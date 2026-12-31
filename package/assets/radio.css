@@ -81,8 +81,39 @@
   min-width: 0;
 }
 
-.rs-description + h2,
-.rs-action + h2,
-.rs-description + .muted + h2 {
+.rs-description + h2 {
   margin-top: 1.25rem;
+}
+
+.rs-onair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.rs-plays {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rs-plays li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+}
+
+.rs-time {
+  flex: none;
+  min-width: 3.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-played {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

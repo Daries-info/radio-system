@@ -12,10 +12,14 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller;
 
+use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Station\Playlist;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Status\NowPayload;
+use Daries\Radio\Status\PlayTimes;
+use Daries\Radio\Status\StationNews;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
@@ -35,6 +39,8 @@ final class StationController extends Controller
             return $this->redirect($stations[0]->path());
         }
 
+        RadioPage::of($this->app)->show();
+
         return $this->view('daries.radio-system::stations', ['stations' => $stations]);
     }
 
@@ -52,6 +58,9 @@ final class StationController extends Controller
         $user = $this->app->user;
         $visible = $station->visibleTo($user);
         $playable = $station->playable($this->request->secure) !== [];
+        $now = time();
+        [$status, $plays] = new StationNews($this->app->db)->read($station, $now);
+        RadioPage::of($this->app)->showStation();
 
         return $this->view('daries.radio-system::station', [
             'station' => $station,
@@ -59,6 +68,10 @@ final class StationController extends Controller
             // The player only offers what the visitor may see.
             'playable' => $visible && $playable,
             'externalOnly' => !$playable && $station->addresses() !== [],
+            'status' => $station->source->hasStatus() ? $status : null,
+            // A preview must not ask: radio/now answers those only who see the station.
+            'live' => $visible && $station->source->hasStatus(),
+            'plays' => NowPayload::plays($plays, new PlayTimes($this->app->timezone, $now)->of(...)),
             // With one visible station the overview leads straight back.
             'overview' => $user->can(Station::VIEW) && count($this->stations->visibleTo($user)) !== 1,
         ]);

@@ -12,9 +12,41 @@
     @if($preview)
         <p class="note note-warn">{{ icon('eye') }}<span>{{ t('radio.preview') }}</span></p>
     @endif
-    <section class="panel rs-station" style="--rs-color: {{ $station->color }}">
+    <section
+        class="panel rs-station"
+        style="--rs-color: {{ $station->color }}"
+        @if($live)
+            data-radio-live="{{ $station->id }}"
+            data-url="{{ url(sprintf('radio/now/%d/recent', $station->id)) }}"
+            data-base="{{ $app->request->base }}"
+            data-poll="{{ setting('daries.radio-system.poll') }}"
+            data-text-offline="{{ t('radio.player.offline') }}"
+            data-text-unknown="{{ t('radio.now.unknown') }}"
+            data-text-listeners="{{ t('radio.player.listeners') }}"
+        @endif>
         @if($station->description !== '')
             <p class="rs-description">{{ $station->description }}</p>
+        @endif
+        @if($status !== null)
+            <h2>{{ t('radio.now') }}</h2>
+            <p class="rs-onair">
+                <strong class="rs-song">
+                    @if($status->online === false)
+                        {{ t('radio.player.offline') }}
+                    @elseif($status->title === '')
+                        {{ t('radio.now.unknown') }}
+                    @else
+                        {{ $status->song() }}
+                    @endif
+                </strong>
+                @if($station->showListeners)
+                    <span class="rs-count muted">
+                        @if($status->listeners !== null)
+                            {{ t('radio.player.listeners', ['n' => $status->listeners]) }}
+                        @endif
+                    </span>
+                @endif
+            </p>
         @endif
         @if($playable)
             <p class="rs-action">
@@ -29,6 +61,19 @@
         @elseif($externalOnly)
             <p class="muted">{{ t('radio.player.external_only') }}</p>
         @endif
+    </section>
+    @if($station->hasHistory())
+        <section class="panel">
+            <h2>{{ t('radio.recent') }}</h2>
+            <ol class="rs-plays">
+                @foreach($plays as $play)
+                    <li><span class="rs-time muted">{{ $play['time'] }}</span><span class="rs-played">{{ $play['song'] }}</span></li>
+                @endforeach
+            </ol>
+            <p class="rs-none muted" @if($plays !== [])hidden@endif>{{ t('radio.recent.empty') }}</p>
+        </section>
+    @endif
+    <section class="panel">
         <h2>{{ t('radio.listen') }}</h2>
         @if($station->addresses() === [])
             <p class="muted">{{ t('radio.no_address') }}</p>
