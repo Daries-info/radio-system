@@ -11,10 +11,15 @@
 
 declare(strict_types=1);
 
+use Daries\Radio\Station\Stations;
+use Daries\Radio\Station\StreamSync;
+use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerAddress;
 use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
+use Daries\Radio\Tonveil\StreamsApi;
+use Daries\Radio\Tonveil\TonveilException;
 use Daries\Radio\Tonveil\Transport;
 use Forenkern\App;
 
@@ -44,15 +49,22 @@ final class DemoServers
         }
 
         $address = $test === null ? null : ServerAddress::parse($test->url);
-        if ($test !== null && $address !== null && !in_array($address->label(), $known, true)) {
-            $id = $servers->save(null, [
-                'name' => 'Test-Tonveil',
-                'host' => $address->host,
-                'port' => $address->port,
-                'api_key' => $this->app->crypto->encrypt($test->key),
-            ]);
+        if ($test !== null && $address !== null) {
+            $id = array_find($servers->all(), static fn(Server $server): bool => $server->address()->label() === $address->label())?->id;
+            if ($id === null) {
+                $id = $servers->save(null, [
+                    'name' => 'Test-Tonveil',
+                    'host' => $address->host,
+                    'port' => $address->port,
+                    'api_key' => $this->app->crypto->encrypt($test->key),
+                ]);
+                $added++;
+            }
+            // Also for a known one: the test server may have a new certificate.
             $this->connect($servers, $id);
-            $added++;
+            if ($test->stream !== null) {
+                $this->station($servers, $id, $test->stream);
+            }
         }
 
         return $added;
@@ -71,6 +83,31 @@ final class DemoServers
         if ($server !== null && $pending !== false) {
             $check->confirm($server, $pending, time());
         }
+    }
+
+    /** The test stream as a station of the website, shown at once. */
+    private function station(Servers $servers, int $id, string $stream): void
+    {
+        $stations = new Stations($this->app->db);
+        $server = $servers->find($id);
+        if ($server === null || !$server->mayBeAsked(time()) || $stations->ofStream($id, $stream) !== null) {
+            return;
+        }
+        $clients = new Clients($this->app->crypto, new Transport());
+        try {
+            $found = new StreamsApi($clients->for($server))->find($stream);
+        } catch (TonveilException) {
+            return;
+        }
+        $station = new StreamSync($stations, $servers, $clients)->adopt($server, $found);
+        $stations->save($station, [
+            'title' => 'Lantern FM',
+            'description' => 'Independent music from the AutoDJ of the local test Tonveil, with live shows now and then.',
+            'color' => '#c2185b',
+            'active' => 1,
+            'show_listeners' => 1,
+            'history_days' => 3,
+        ]);
     }
 
     /** @return list<array<string, int|string|null> & array{host: string, port: int}> */

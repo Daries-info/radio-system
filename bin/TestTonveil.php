@@ -19,6 +19,8 @@ final readonly class TestTonveil
         public string $url,
         #[\SensitiveParameter]
         public string $key,
+        /** The test stream, null if the file does not name one. */
+        public ?string $stream,
     ) {}
 
     /**
@@ -47,6 +49,8 @@ final readonly class TestTonveil
         $keys = is_array($data) ? ($data['keys'] ?? null) : null;
         $key = is_array($keys) ? ($keys['manager'] ?? null) : null;
 
-        return is_string($url) && is_string($key) ? new self($url, $key) : throw new RuntimeException('Unexpected credentials file of the test Tonveil.');
+        $stream = is_array($data) && is_string($data['streamID'] ?? null) ? $data['streamID'] : null;
+
+        return is_string($url) && is_string($key) ? new self($url, $key, $stream) : throw new RuntimeException('Unexpected credentials file of the test Tonveil.');
     }
 }
