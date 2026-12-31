@@ -113,6 +113,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rs-more {
+  margin: 1rem 0 0;
+}
+
+.rs-days h2 {
+  margin: 1.25rem 0 0.625rem;
+}
+
+.rs-days h2:first-child {
+  margin-top: 0;
+}
+
+.rs-pages {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.rs-pages > :last-child {
+  margin-left: auto;
+}
+
 .rs-played {
   min-width: 0;
   overflow-wrap: anywhere;

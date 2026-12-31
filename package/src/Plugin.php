@@ -54,6 +54,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         // No right on the routes: the controller answers members without access with "not found".
         $register->get('radio', [StationController::class, 'index']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
+        $register->get('radio/station/{id}/history', [StationController::class, 'history']);
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->get('radio/now/{id}/recent', [NowController::class, 'recent']);
@@ -68,6 +69,13 @@ final class Plugin implements \Forenkern\Package\Plugin
 
             return $station !== null && $station->visibleTo($viewer)
                 ? ['text' => t('radio.place.station'), 'title' => $station->title, 'path' => $station->path()]
+                : null;
+        });
+        $register->place('~^radio/station/(\d{1,18})/history$~', static function (string $id, User $viewer) use ($app): ?array {
+            $station = new Stations($app->db)->find((int)$id);
+
+            return $station !== null && $station->visibleTo($viewer) && $station->hasHistory()
+                ? ['text' => t('radio.place.history'), 'title' => $station->title, 'path' => $station->historyPath()]
                 : null;
         });
         $register->sitemap(static function () use ($app): iterable {

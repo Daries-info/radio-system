@@ -71,6 +71,7 @@
                 @endforeach
             </ol>
             <p class="rs-none muted" @if($plays !== [])hidden@endif>{{ t('radio.recent.empty') }}</p>
+            <p class="rs-more"><a class="btn" href="{{ url($station->historyPath()) }}">{{ icon('clock', 16) }}{{ t('radio.history') }}</a></p>
         </section>
     @endif
     <section class="panel">

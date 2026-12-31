@@ -17,6 +17,7 @@ use Daries\Radio\Station\Playlist;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Status\History;
 use Daries\Radio\Status\NowPayload;
 use Daries\Radio\Status\PlayTimes;
 use Daries\Radio\Status\StationNews;
@@ -24,7 +25,7 @@ use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
 
-/** Overview, page of a station and its playlist file. */
+/** Overview, page of a station, its title history and its playlist file. */
 final class StationController extends Controller
 {
     private Stations $stations { get => new Stations($this->app->db); }
@@ -77,6 +78,42 @@ final class StationController extends Controller
         ]);
     }
 
+    /** The played titles, 24 hours on each page. */
+    public function history(int $id): Response
+    {
+        $station = $this->open($id, '/history');
+        if ($station instanceof Response) {
+            return $station;
+        }
+        if (!$station->hasHistory()) {
+            throw new HttpException(404);
+        }
+        // Older titles are deleted, there is nothing to page through.
+        $pages = min($station->historyDays, (int)$this->app->settings->get(History::KEEP_PLAYS));
+        $wanted = $this->request->query('page', '1');
+        $page = preg_match('/^[1-9]\d{0,3}\z/', $wanted) === 1 ? (int)$wanted : 0;
+        if ($page < 1 || $page > $pages) {
+            throw new HttpException(404);
+        }
+        $now = time();
+        $to = $now - ($page - 1) * 86400;
+        // The first page includes the title which starts this second.
+        $plays = new History($this->app->db)->between($station->id, $to - 86400, $page === 1 ? $now + 1 : $to);
+        $times = new PlayTimes($this->app->timezone, $now);
+        RadioPage::of($this->app)->show();
+
+        return $this->view('daries.radio-system::history', [
+            'station' => $station,
+            'preview' => !$station->visibleTo($this->app->user),
+            'days' => array_map(static fn(array $list): array => [
+                'heading' => $times->heading($list[0]->startedAt),
+                'plays' => NowPayload::plays($list, $times->clock(...)),
+            ], $times->byDate($plays)),
+            'page' => $page,
+            'pages' => $pages,
+        ]);
+    }
+
     /** M3U file for external players. An unknown or missing quality gives the normal one. */
     public function listen(int $id): Response
     {
@@ -95,7 +132,7 @@ final class StationController extends Controller
     }
 
     /** The station, or the way to the login for a guest who may get access there. */
-    private function open(int $id): Station|Response
+    private function open(int $id, string $subpage = ''): Station|Response
     {
         $station = $this->found($this->stations->find($id));
         $user = $this->app->user;
@@ -105,7 +142,7 @@ final class StationController extends Controller
 
         // The target carries the number only, not the name of the station.
         return $user->isGuest && $station->openToMembers()
-            ? $this->login(\sprintf('radio/station/%d', $station->id))
+            ? $this->login(\sprintf('radio/station/%d%s', $station->id, $subpage))
             : throw new HttpException(404);
     }
 

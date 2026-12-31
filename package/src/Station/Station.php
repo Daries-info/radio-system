@@ -98,6 +98,11 @@ final readonly class Station
         return $slug === '' ? \sprintf('radio/station/%d', $this->id) : \sprintf('radio/station/%d-%s', $this->id, $slug);
     }
 
+    public function historyPath(): string
+    {
+        return \sprintf('radio/station/%d/history', $this->id);
+    }
+
     /** The one place which decides who may see a station. */
     public function visibleTo(User $user): bool
     {
