@@ -31,6 +31,7 @@ enum SourceType: string
     {
         return match ($this) {
             self::Shoutcast2 => new Shoutcast2Source(),
+            self::Shoutcast1 => new Shoutcast1Source(),
             default => null,
         };
     }
