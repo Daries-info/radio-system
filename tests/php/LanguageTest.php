@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio\Tests;
 
 use Daries\Radio\Station\AddressError;
+use Daries\Radio\Station\Quality;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -28,6 +29,9 @@ final class LanguageTest extends TestCase
         $keys = $this->keys('en');
         foreach (AddressError::cases() as $error) {
             self::assertContains($error->value, $keys);
+        }
+        foreach (Quality::cases() as $quality) {
+            self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
     }
 

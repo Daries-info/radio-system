@@ -47,4 +47,12 @@ return [
     'radio.preview' => 'Preview: without the right to manage stations you would not see this station.',
     'radio.place.index' => 'At the radio',
     'radio.place.station' => 'At the station',
+    'radio.listen' => 'Listen in your player',
+    'radio.no_address' => 'This station has no usable stream address.',
+    'radio.quality.normal' => 'Normal quality',
+    'radio.quality.low' => 'Saving data',
+    'radio.quality.high' => 'High quality',
+    'radio.copy' => 'Copy address',
+    'radio.copied' => 'Copied',
+    'radio.m3u' => 'M3U file',
 ];

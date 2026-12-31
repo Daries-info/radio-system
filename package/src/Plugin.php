@@ -40,6 +40,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         // No right on the routes: the controller answers members without access with "not found".
         $register->get('radio', [StationController::class, 'index']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
+        $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
         $register->css('radio.css', when: static fn(): bool => $app->request->path === 'radio' || str_starts_with($app->request->path, 'radio/'));
 

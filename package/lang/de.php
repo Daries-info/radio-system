@@ -47,4 +47,12 @@ return [
     'radio.preview' => 'Vorschau: Ohne das Recht, Sender zu verwalten, sähst du diesen Sender nicht.',
     'radio.place.index' => 'Beim Radio',
     'radio.place.station' => 'Beim Sender',
+    'radio.listen' => 'Im eigenen Player hören',
+    'radio.no_address' => 'Dieser Sender hat keine brauchbare Stream-Adresse.',
+    'radio.quality.normal' => 'Normale Qualität',
+    'radio.quality.low' => 'Datensparend',
+    'radio.quality.high' => 'Hohe Qualität',
+    'radio.copy' => 'Adresse kopieren',
+    'radio.copied' => 'Kopiert',
+    'radio.m3u' => 'M3U-Datei',
 ];

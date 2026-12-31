@@ -12,13 +12,15 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller;
 
+use Daries\Radio\Station\Playlist;
+use Daries\Radio\Station\Quality;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
 
-/** Overview and page of a station. */
+/** Overview, page of a station and its playlist file. */
 final class StationController extends Controller
 {
     private Stations $stations { get => new Stations($this->app->db); }
@@ -54,6 +56,23 @@ final class StationController extends Controller
             'preview' => !$station->visibleTo($user),
             // With one visible station the overview leads straight back.
             'overview' => $user->can(Station::VIEW) && count($this->stations->visibleTo($user)) !== 1,
+        ]);
+    }
+
+    /** M3U file for external players. An unknown or missing quality gives the normal one. */
+    public function listen(int $id): Response
+    {
+        $station = $this->open($id);
+        if ($station instanceof Response) {
+            return $station;
+        }
+        $address = $station->address(Quality::tryFrom($this->request->query('quality')) ?? Quality::Normal)
+            ?? throw new HttpException(404);
+        $slug = $station->slug();
+
+        return new Response(Playlist::m3u($station->title, $address), 200, [
+            'Content-Type' => Playlist::TYPE,
+            'Content-Disposition' => \sprintf('attachment; filename="%s.m3u"', $slug === '' ? 'radio' : $slug),
         ]);
     }
 
