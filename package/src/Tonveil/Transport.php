@@ -34,7 +34,8 @@ final class Transport
      */
     public function __construct(private readonly ?string $caFile = null, private readonly int $seconds = 5, ?Closure $setOption = null)
     {
-        $this->setOption = $setOption ?? curl_setopt(...);
+        // Not curl_setopt(...): it cannot be referenced without the extension.
+        $this->setOption = $setOption ?? static fn(CurlHandle $handle, int $option, mixed $value): bool => curl_setopt($handle, $option, $value);
     }
 
     public static function available(): bool

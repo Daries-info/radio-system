@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
@@ -25,6 +26,7 @@ use Daries\Radio\Station\Stations;
 use Daries\Radio\Status\Collector;
 use Daries\Radio\Status\History;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Tonveil\Server;
 use Forenkern\App;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
@@ -41,6 +43,7 @@ final class Plugin implements \Forenkern\Package\Plugin
     {
         $register->permission(new Permission('daries.radio-system.view', 'radio', guests: true, members: true));
         $register->permission(new Permission('daries.radio-system.stations', 'admin'));
+        $register->permission(new Permission(Server::MANAGE, 'admin'));
 
         $register->provide(static fn(): RadioPage => new RadioPage());
 
@@ -48,6 +51,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $this->player($register, $register->app);
         $this->status($register, $register->app);
         $this->administration($register, $register->app);
+        $this->servers($register);
     }
 
     private function website(Registrar $register, App $app): void
@@ -148,5 +152,20 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->check(static fn(): ?array => $app->user->can($manage) && new Stations($app->db)->activeCount() === 0
             ? ['text' => t('radio.check.no_station'), 'path' => 'admin/radio/stations']
             : null);
+    }
+
+    /** Tonveil servers in the admin panel. */
+    private function servers(Registrar $register): void
+    {
+        $manage = Server::MANAGE;
+        $register->adminMenu('content', 'radio/servers', 'radio.servers', 'cpu', $manage);
+        $register->adminGet('radio/servers', [ServerController::class, 'index'], $manage);
+        $register->adminGet('radio/servers/new', [ServerController::class, 'create'], $manage);
+        $register->adminPost('radio/servers/new', [ServerController::class, 'store'], $manage);
+        $register->adminGet('radio/servers/{id}', [ServerController::class, 'edit'], $manage);
+        $register->adminPost('radio/servers/{id}', [ServerController::class, 'update'], $manage);
+        $register->adminPost('radio/servers/{id}/check', [ServerController::class, 'check'], $manage);
+        $register->adminPost('radio/servers/{id}/trust', [ServerController::class, 'trust'], $manage);
+        $register->adminPost('radio/servers/{id}/delete', [ServerController::class, 'delete'], $manage);
     }
 }

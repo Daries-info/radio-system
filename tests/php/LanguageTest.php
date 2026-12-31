@@ -18,6 +18,8 @@ use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Status\History;
+use Daries\Radio\Tonveil\TonveilError;
+use Daries\Radio\Tonveil\Trust;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -43,6 +45,19 @@ final class LanguageTest extends TestCase
         foreach (['online', 'offline', 'unknown'] as $state) {
             self::assertContains(\sprintf('radio.status.%s', $state), $keys);
         }
+        foreach (TonveilError::cases() as $error) {
+            self::assertContains(\sprintf('radio.server.state.%s', $error->value), $keys);
+            self::assertContains(\sprintf('radio.server.hint.%s', $error->value), $keys);
+        }
+        foreach (['connected', 'unknown', 'unconfirmed'] as $state) {
+            self::assertContains(\sprintf('radio.server.state.%s', $state), $keys);
+        }
+        foreach (['unknown', 'unconfirmed'] as $state) {
+            self::assertContains(\sprintf('radio.server.hint.%s', $state), $keys);
+        }
+        foreach ([Trust::Public, Trust::Pinned] as $trust) {
+            self::assertContains(\sprintf('radio.server.trust.%s', $trust->value), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -55,6 +70,12 @@ final class LanguageTest extends TestCase
         foreach ([
             'perm.daries.radio-system.view',
             'perm.daries.radio-system.stations',
+            'perm.daries.radio-system.server',
+            'log.radio.server.create',
+            'log.radio.server.update',
+            'log.radio.server.trust',
+            'log.radio.server.delete',
+            'task.daries.radio-system.servers',
             'permcat.radio',
             'settings.group.radio',
             \sprintf('setting.%s', PlayerBar::ENABLED),
