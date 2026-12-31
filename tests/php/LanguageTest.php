@@ -17,8 +17,10 @@ use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
+use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\StreamSettings;
+use Daries\Radio\Tonveil\StreamStatus;
 use Daries\Radio\Tonveil\TonveilError;
 use Daries\Radio\Tonveil\Trust;
 use PHPUnit\Framework\TestCase;
@@ -72,6 +74,12 @@ final class LanguageTest extends TestCase
             self::assertContains(\sprintf('radio.stream.done.%s', $action), $keys);
             self::assertContains(\sprintf('log.radio.stream.%s', $action), $keys);
         }
+        foreach (LiveProblem::cases() as $problem) {
+            self::assertContains(\sprintf('radio.crew.problem.%s', $problem->value), $keys);
+        }
+        foreach (StreamStatus::DJ_STATES as $state) {
+            self::assertContains(\sprintf('radio.crew.dj.%s', $state), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -85,6 +93,8 @@ final class LanguageTest extends TestCase
             'perm.daries.radio-system.view',
             'perm.daries.radio-system.stations',
             'perm.daries.radio-system.server',
+            'perm.daries.radio-system.crew',
+            'perm.daries.radio-system.live',
             'log.radio.server.create',
             'log.radio.server.update',
             'log.radio.server.trust',
