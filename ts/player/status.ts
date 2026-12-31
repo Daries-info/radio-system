@@ -6,8 +6,6 @@
  * @license Radio System License, see LICENSE.md
  */
 
-import type { Memory } from './memory.ts';
-
 /** The answer of radio/now. */
 export interface Now {
   /** Null if the server has not answered for a while. */
@@ -25,6 +23,20 @@ export interface Target {
   address: string;
 }
 
+/** Keeps the last answer per station, for the next page and the other scripts of the tab. */
+export interface NowCache<T extends Now = Now> {
+  now(station: number): { at: number; now: T } | null;
+  cacheNow(station: number, now: T, at: number): void;
+}
+
+export interface PollerOptions<T extends Now = Now> {
+  /** Pause while somebody listens. */
+  seconds: number;
+  /** The shortest pause without sound. */
+  idleSeconds?: number;
+  read(data: unknown): T;
+}
+
 export interface Environment {
   fetch(address: string, signal: AbortSignal): Promise<Response>;
   clock(): number;
@@ -32,18 +44,20 @@ export interface Environment {
   later(run: () => void, milliseconds: number): () => void;
 }
 
-export class StatusPoller {
-  /** Without sound the title is asked for less often. */
+export class StatusPoller<T extends Now = Now> {
+  /** Without sound the player asks less often. */
   static readonly idleSeconds = 60;
+  /** How long somebody who has answered is given to answer again. */
+  static readonly graceSeconds = 2;
   /** The longest pause after failures. */
   static readonly maxSeconds = 300;
   /** Older answers are not shown. */
   static readonly staleSeconds = 300;
 
   private readonly environment: Environment;
-  private readonly memory: Memory;
-  private readonly seconds: number;
-  private readonly show: (now: Now | null) => void;
+  private readonly cache: NowCache<T>;
+  private readonly options: PollerOptions<T>;
+  private readonly show: (now: T | null) => void;
   /** Stations which this visitor may not ask for. */
   private readonly refused = new Set<number>();
 
@@ -55,10 +69,10 @@ export class StatusPoller {
   private answered: number | null = null;
   private failures = 0;
 
-  constructor(environment: Environment, memory: Memory, seconds: number, show: (now: Now | null) => void) {
+  constructor(environment: Environment, cache: NowCache<T>, options: PollerOptions<T>, show: (now: T | null) => void) {
     this.environment = environment;
-    this.memory = memory;
-    this.seconds = seconds;
+    this.cache = cache;
+    this.options = options;
     this.show = show;
   }
 
@@ -73,7 +87,7 @@ export class StatusPoller {
       this.target = target;
       this.failures = 0;
       // What another page has heard a moment ago.
-      const cached = target === null ? null : this.memory.now(target.station);
+      const cached = target === null ? null : this.cache.now(target.station);
       this.asked = this.answered = cached?.at ?? null;
       this.show(cached === null || this.isStale() ? null : cached.now);
     }
@@ -107,10 +121,30 @@ export class StatusPoller {
     if (this.answered !== null && this.isStale()) {
       this.show(null);
     }
-    const seconds = this.mode === 'playing' ? this.seconds : Math.max(this.seconds, StatusPoller.idleSeconds);
+    const idle = this.options.idleSeconds ?? StatusPoller.idleSeconds;
+    const seconds = this.mode === 'playing' ? this.options.seconds : Math.max(this.options.seconds, idle);
     const pause = Math.min(seconds * 2 ** this.failures, StatusPoller.maxSeconds) * 1000;
     const wait = this.asked === null ? 0 : Math.max(0, this.asked + pause - this.environment.clock());
-    this.cancel = this.environment.later(() => void this.ask(target), wait);
+    this.cancel = this.environment.later(() => {
+      if (!this.adopt(target)) {
+        void this.ask(target);
+      }
+    }, wait);
+  }
+
+  /** Takes an answer which somebody else in the tab has got since the last one. */
+  private adopt(target: Target): boolean {
+    const cached = this.cache.now(target.station);
+    if (cached === null || cached.at <= (this.answered ?? 0)) {
+      return false;
+    }
+    this.answered = cached.at;
+    // A little later than the other one, so that it is first again.
+    this.asked = cached.at + StatusPoller.graceSeconds * 1000;
+    this.failures = 0;
+    this.show(this.isStale() ? null : cached.now);
+    this.plan();
+    return true;
   }
 
   private async ask(target: Target): Promise<void> {
@@ -125,12 +159,12 @@ export class StatusPoller {
       if (!response.ok) {
         throw new Error(`Status ${response.status}`);
       }
-      const now = StatusPoller.read(await response.json());
+      const now = this.options.read(await response.json());
       // An answer for a station which is not chosen any more is dropped.
       if (!controller.signal.aborted) {
         this.failures = 0;
         this.answered = this.environment.clock();
-        this.memory.cacheNow(target.station, now, this.answered);
+        this.cache.cacheNow(target.station, now, this.answered);
         this.show(now);
       }
     } catch {

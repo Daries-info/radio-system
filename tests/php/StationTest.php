@@ -33,6 +33,14 @@ final class StationTest extends TestCase
         self::assertSame('radio/station/7', $this->station(['id' => 7, 'title' => '♫ ♫'])->path());
     }
 
+    public function testHistoryNeedsAServerWhichTellsTitles(): void
+    {
+        self::assertTrue($this->station(['source' => 'icecast'])->hasHistory());
+        self::assertFalse($this->station(['source' => 'icecast', 'show_history' => 0])->hasHistory());
+        self::assertFalse($this->station(['source' => 'url'])->hasHistory());
+        self::assertSame(1, $this->station(['history_days' => 0])->historyDays);
+    }
+
     public function testBrokenRowsDoNotThrow(): void
     {
         $station = Station::fromRow(['source' => 'gone', 'color' => 'red;}', 'description' => null, 'url_normal' => 'nonsense']);

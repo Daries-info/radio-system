@@ -2,7 +2,8 @@
 
 /**
  * Adds demo stations to a test installation. Missing ones are added again, existing
- * ones stay as they are. Development only, not part of the package.
+ * ones stay as they are; those without an older history get a made-up one.
+ * Development only, not part of the package.
  *
  *   php8.4 bin/demo-data.php /path/to/forenkern
  *
@@ -19,6 +20,7 @@ declare(strict_types=1);
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Station\StreamAddress;
+use Daries\Radio\Status\History;
 use Forenkern\App;
 use Forenkern\User\Groups;
 
@@ -28,6 +30,23 @@ require __DIR__ . '/TestInstallation.php';
 final class DemoData
 {
     private const string ID = 'daries.radio-system';
+
+    private const array SONGS = [
+        ['Daft Punk', 'Around the World'],
+        ['Björk', 'Jóga'],
+        ['Nena', '99 Luftballons'],
+        ['Fleetwood Mac', 'Dreams'],
+        ['Massive Attack', 'Teardrop'],
+        ['Depeche Mode', 'Enjoy the Silence'],
+        ['Die Fantastischen Vier', 'Sie ist weg'],
+        ['Kraftwerk', 'Das Model'],
+        ['Amy Winehouse', 'Back to Black'],
+        ['Stromae', 'Alors on danse'],
+        ['The Cure', 'A Forest'],
+        ['Röyksopp', 'What Else Is There?'],
+        ['Simon & Garfunkel', 'The Boxer'],
+        ['Peter Fox', 'Haus am See'],
+    ];
 
     public function __construct(private readonly App $app) {}
 
@@ -42,7 +61,13 @@ final class DemoData
         // A station is recognised by its address, the name may have been changed.
         $known = array_map(static fn(Station $station): string => $station->urlNormal, $stations->all());
         $added = 0;
+        $histories = [];
         foreach ($this->stations() as $station) {
+            // Not a column: the days of the whole history, 0 switches it off.
+            if (isset($station['history'])) {
+                $histories[$station['url_normal']] = $station['history'];
+                unset($station['history']);
+            }
             if (in_array($station['url_normal'], $known, true)) {
                 continue;
             }
@@ -60,13 +85,41 @@ final class DemoData
             $added++;
         }
 
-        return \sprintf('Added %d demo stations.', $added);
+        $filled = 0;
+        foreach ($stations->all() as $station) {
+            if (isset($histories[$station->urlNormal]) && $this->fill($stations, $station, $histories[$station->urlNormal])) {
+                $filled++;
+            }
+        }
+
+        return \sprintf('Added %d demo stations and the history of %d.', $added, $filled);
+    }
+
+    /** Three days of titles, more than some stations show. False if there is an older history. */
+    private function fill(Stations $stations, Station $station, int $days): bool
+    {
+        $history = new History($this->app->db);
+        $now = time();
+        if ($history->between($station->id, 0, $now - 2 * 86400) !== []) {
+            return false;
+        }
+        $stations->save($station->id, ['show_history' => (int)($days > 0), 'history_days' => max(1, $days)]);
+        $this->app->db->transaction(function () use ($history, $station, $now): void {
+            // Inserted directly: play() would compare with titles which the station has really played.
+            for ($time = $now - 3 * 86400, $number = 0; $time < $now - 300; $time += 180 + $number % 5 * 25, $number++) {
+                [$artist, $title] = self::SONGS[($number * 5 + $station->id) % count(self::SONGS)];
+                $this->app->db->insert('radio_plays', ['station_id' => $station->id, 'song_id' => $history->song($artist, $title, $now), 'started_at' => $time]);
+            }
+        });
+
+        return true;
     }
 
     /**
      * @return list<array{
      *     title: string, color: string, url_normal: string, description?: string, url_low?: string, url_high?: string,
-     *     audience?: string, active?: int, source?: string, status_url?: string, status_streams?: string, show_listeners?: int
+     *     audience?: string, active?: int, source?: string, status_url?: string, status_streams?: string, show_listeners?: int,
+     *     history?: int
      * }>
      */
     private function stations(): array
@@ -152,6 +205,7 @@ final class DemoData
                 'description' => 'Indie and folk from Scandinavia, sent from a small studio by the fjord.',
                 'url_normal' => 'https://northernlights.invalid/live',
                 'source' => 'shoutcast2',
+                'history' => 7,
             ],
         ];
         $tone = (string)getenv('RADIO_TEST_STREAM');
@@ -173,10 +227,10 @@ final class DemoData
             return $stations;
         }
         foreach ([
-            ['Chart Express', 'The hits of the week, with plenty of music and little talk.', 'shoutcast2', '#1d7874', '1,2'],
-            ['Retro Wave', 'Synth pop and new wave from the eighties.', 'shoutcast1', '#5c6bc0', ''],
-            ['Campus Radio', 'Made by students: new bands, campus news and talk.', 'icecast', '#2f855a', '/normal,/low,/high'],
-        ] as [$title, $description, $source, $color, $streams]) {
+            ['Chart Express', 'The hits of the week, with plenty of music and little talk.', 'shoutcast2', '#1d7874', '1,2', 3],
+            ['Retro Wave', 'Synth pop and new wave from the eighties.', 'shoutcast1', '#5c6bc0', '', 1],
+            ['Campus Radio', 'Made by students: new bands, campus news and talk.', 'icecast', '#2f855a', '/normal,/low,/high', 0],
+        ] as [$title, $description, $source, $color, $streams, $history]) {
             $stations[] = [
                 'title' => $title,
                 'color' => $color,
@@ -188,6 +242,7 @@ final class DemoData
                 'status_streams' => $streams,
                 // One without, to see both.
                 'show_listeners' => (int)($source !== 'shoutcast1'),
+                'history' => $history,
             ];
         }
 

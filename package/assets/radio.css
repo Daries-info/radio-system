@@ -81,8 +81,66 @@
   min-width: 0;
 }
 
-.rs-description + h2,
-.rs-action + h2,
-.rs-description + .muted + h2 {
+.rs-description + h2 {
   margin-top: 1.25rem;
+}
+
+.rs-onair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.rs-plays {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rs-plays li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.rs-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-played {
+  overflow-wrap: anywhere;
+}
+
+.rs-more {
+  margin: 1rem 0 0;
+}
+
+.rs-days h2 {
+  margin: 1.25rem 0 0.625rem;
+}
+
+.rs-days h2:first-child {
+  margin-top: 0;
+}
+
+.rs-pages {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+
+.rs-pages > :last-child {
+  margin-left: auto;
+}
+
+.rs-played {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

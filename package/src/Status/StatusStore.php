@@ -96,6 +96,7 @@ final readonly class StatusStore
             (int)$row['checked_at'],
             (int)$row['seen_at'],
             SourceError::tryFrom((string)$row['error']),
+            $online === true && $row['song_id'] !== null ? (int)$row['song_id'] : null,
         );
     }
 

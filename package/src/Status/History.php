@@ -23,6 +23,9 @@ final readonly class History
     /** Setting: days to keep the numbers of listeners. */
     public const string KEEP_LISTENERS = 'daries.radio-system.keep_listeners';
 
+    /** The most titles which are read at once, far more than a day has. */
+    private const int MAX_PLAYS = 1500;
+
     public function __construct(private Connection $db) {}
 
     /** Id of the song, which is stored once whatever its spelling in upper and lower case. */
@@ -71,6 +74,33 @@ final readonly class History
         }
     }
 
+    /** @return list<Play> the newest first */
+    public function recent(int $station, int $limit): array
+    {
+        return $this->plays('p.station_id = ?', [$station], $limit);
+    }
+
+    /** @return list<Play> started from $from until before $to, the newest first */
+    public function between(int $station, int $from, int $to): array
+    {
+        return $this->plays('p.station_id = ? AND p.started_at >= ? AND p.started_at < ?', [$station, $from, $to], self::MAX_PLAYS);
+    }
+
+    /**
+     * The titles before the running one. Pass one play more than wanted.
+     *
+     * @param list<Play> $plays the newest first
+     * @return list<Play>
+     */
+    public static function earlier(array $plays, Status $status, int $limit): array
+    {
+        if ($status->songId !== null && ($plays[0]->songId ?? null) === $status->songId) {
+            array_shift($plays);
+        }
+
+        return array_slice($plays, 0, $limit);
+    }
+
     public function cleanup(int $historyDays, int $listenerDays, int $now): void
     {
         $this->db->query('DELETE FROM {radio_plays} WHERE started_at < ?', [$now - $historyDays * 86400]);
@@ -81,6 +111,25 @@ final readonly class History
                 AND NOT EXISTS (SELECT 1 FROM {radio_plays} p WHERE p.song_id = {radio_songs}.id)
                 AND NOT EXISTS (SELECT 1 FROM {radio_status} st WHERE st.song_id = {radio_songs}.id)',
             [$now - 86400],
+        );
+    }
+
+    /**
+     * @param list<int> $params
+     * @return list<Play>
+     */
+    private function plays(string $where, array $params, int $limit): array
+    {
+        $rows = $this->db->all(\sprintf(
+            'SELECT p.song_id, p.started_at, s.artist, s.title FROM {radio_plays} p JOIN {radio_songs} s ON s.id = p.song_id
+                WHERE %s ORDER BY p.started_at DESC, p.id DESC LIMIT %d',
+            $where,
+            $limit,
+        ), $params);
+
+        return array_map(
+            static fn(array $row): Play => new Play((int)$row['song_id'], (string)$row['artist'], (string)$row['title'], (int)$row['started_at']),
+            $rows,
         );
     }
 

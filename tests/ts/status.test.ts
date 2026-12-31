@@ -36,7 +36,7 @@ class World implements Environment {
   readonly asked: string[] = [];
   readonly shown: (string | null)[] = [];
   private readonly timers = new Set<{ due: number; run: () => void }>();
-  private readonly session = new MapStore();
+  readonly session = new MapStore();
 
   fetch(address: string): Promise<Response> {
     this.asked.push(address);
@@ -70,7 +70,7 @@ class World implements Environment {
 
   poller(): StatusPoller {
     const memory = new Memory(() => new MapStore(), () => this.session, '', () => this.time);
-    return new StatusPoller(this, memory, 20, (now: Now | null) => this.shown.push(now?.title ?? null));
+    return new StatusPoller(this, memory, { seconds: 20, read: StatusPoller.read }, (now: Now | null) => this.shown.push(now?.title ?? null));
   }
 }
 
@@ -138,6 +138,26 @@ test('waits longer after failures and stops for a refused station', async () => 
   poller.follow({ station: 2, address: '/radio/now/2' }, 'playing');
   await world.pass(1000);
   assert.equal(world.asked.length, 3);
+});
+
+test('takes the answer of somebody else in the tab instead of asking', async () => {
+  const world = new World();
+  const memory = new Memory(() => new MapStore(), () => world.session, '', () => world.time);
+  const poller = world.poller();
+  poller.follow(target, 'playing');
+  await world.pass(1);
+
+  // Somebody else asks every 20 seconds, as the page of a station does.
+  for (let i = 1; i <= 3; i++) {
+    await world.pass(i === 1 ? 14 : 20);
+    memory.cacheNow(1, { online: true, artist: '', title: `Other ${i}`, listeners: null }, world.time);
+  }
+  await world.pass(10);
+  assert.equal(world.asked.length, 1);
+  assert.equal(world.shown.at(-1), 'Other 3');
+
+  await world.pass(30);
+  assert.equal(world.asked.length, 2);
 });
 
 test('takes only values of the expected type', () => {

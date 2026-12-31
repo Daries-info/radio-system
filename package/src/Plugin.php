@@ -17,6 +17,8 @@ use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Site\Boxes;
+use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
@@ -40,6 +42,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->permission(new Permission('daries.radio-system.view', 'radio', guests: true, members: true));
         $register->permission(new Permission('daries.radio-system.stations', 'admin'));
 
+        $register->provide(static fn(): RadioPage => new RadioPage());
+
         $this->website($register, $register->app);
         $this->player($register, $register->app);
         $this->status($register, $register->app);
@@ -51,10 +55,14 @@ final class Plugin implements \Forenkern\Package\Plugin
         // No right on the routes: the controller answers members without access with "not found".
         $register->get('radio', [StationController::class, 'index']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
+        $register->get('radio/station/{id}/history', [StationController::class, 'history']);
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->get('radio/now/{id}', [NowController::class, 'show']);
+        $register->get('radio/now/{id}/recent', [NowController::class, 'recent']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
-        $register->css('radio.css', when: static fn(): bool => $app->request->path === 'radio' || str_starts_with($app->request->path, 'radio/'));
+        $register->home('radio.title', [StationController::class, 'home'], Station::VIEW, 'radio');
+        new Boxes($app)->register($register);
+        $register->css('radio.css', when: static fn(): bool => RadioPage::of($app)->shown);
 
         $register->place('~^radio$~', static fn(string $_, User $viewer): ?array => $viewer->can(Station::VIEW)
             ? ['text' => t('radio.place.index'), 'path' => 'radio']
@@ -64,6 +72,13 @@ final class Plugin implements \Forenkern\Package\Plugin
 
             return $station !== null && $station->visibleTo($viewer)
                 ? ['text' => t('radio.place.station'), 'title' => $station->title, 'path' => $station->path()]
+                : null;
+        });
+        $register->place('~^radio/station/(\d{1,18})/history$~', static function (string $id, User $viewer) use ($app): ?array {
+            $station = new Stations($app->db)->find((int)$id);
+
+            return $station !== null && $station->visibleTo($viewer) && $station->hasHistory()
+                ? ['text' => t('radio.place.history'), 'title' => $station->title, 'path' => $station->historyPath()]
                 : null;
         });
         $register->sitemap(static function () use ($app): iterable {
@@ -88,7 +103,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->hook('page.footer', static fn(): Html => new Html($bar->html()));
         $register->css('bar.css', when: $bar->shown(...));
         // The play button of a station needs the script without a bar too.
-        $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || str_starts_with($app->request->path, 'radio/station/'));
+        $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || RadioPage::of($app)->station);
+        $register->js('js/station.js', when: static fn(): bool => RadioPage::of($app)->station);
     }
 
     /** Titles and listeners of the servers of the stations. */

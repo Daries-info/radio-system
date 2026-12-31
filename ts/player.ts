@@ -61,7 +61,7 @@ class PlayerPage implements PlayerApi {
         },
       },
       this.memory,
-      Number(data['poll']) || 20,
+      { seconds: Number(data['poll']) || 20, read: StatusPoller.read },
       (now) => this.heard(now),
     );
   }
