@@ -70,7 +70,7 @@ final readonly class Stations
         $this->db->transaction(function () use ($station): void {
             $this->save($station->id, [
                 'source' => SourceType::Url->value, 'url_normal' => '', 'url_low' => '', 'url_high' => '', 'active' => 0,
-                'server_id' => null, 'stream_id' => null, 'stream_name' => '', 'history_until' => 0,
+                'server_id' => null, 'stream_id' => null, 'stream_name' => '', 'history_until' => 0, 'dj_port' => 0,
             ]);
             // Another stream may use the same ids.
             $this->db->query('UPDATE {radio_plays} SET remote_id = NULL WHERE station_id = ?', [$station->id]);

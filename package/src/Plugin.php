@@ -17,6 +17,7 @@ use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
 use Daries\Radio\Controller\CrewController;
+use Daries\Radio\Controller\DjAccessController;
 use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
@@ -49,6 +50,7 @@ use Forenkern\App;
 use Forenkern\Event\UserDeleting;
 use Forenkern\Event\UserGroupsChanged;
 use Forenkern\Event\UserUpdated;
+use Forenkern\Http\Route;
 use Forenkern\Package\Lifecycle;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
@@ -278,6 +280,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
             }
         });
         $this->djPages($register, $app);
+        $this->djAccess($register, $app);
         $register->personalData('daries.radio-system.djs', static fn(int $user): array => $app->db->all(
             'SELECT v.name AS radio_server, d.username, s.title AS radio_station, d.created_at
                 FROM {radio_djs} d
@@ -286,6 +289,20 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
                 LEFT JOIN {radio_stations} s ON s.id = a.station_id
                 WHERE d.user_id = ? ORDER BY v.name, s.title',
             [$user],
+        ));
+    }
+
+    /** The page of the DJs themselves. A private page, so it has no place(). */
+    private function djAccess(Registrar $register, App $app): void
+    {
+        // Through the router: the registrar cannot ask for the password again.
+        foreach ([['GET', 'radio/dj', 'index'], ['POST', 'radio/dj/{id}', 'save']] as [$method, $path, $action]) {
+            $app->router->add(new Route($method, $path, [DjAccessController::class, $action], DjAccount::RIGHT, login: true, confirm: true));
+        }
+        $register->hook('account.panels', static fn(): Html => new Html(
+            $app->user->can(DjAccount::RIGHT) && new DjAccounts($app->db)->ofUser($app->user->id) !== []
+                ? $app->view->partial('daries.radio-system::dj-panel')
+                : '',
         ));
     }
 

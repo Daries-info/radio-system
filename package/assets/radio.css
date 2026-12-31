@@ -81,6 +81,10 @@
   min-width: 0;
 }
 
+.rs-fingerprint {
+  margin-top: 1.25rem;
+}
+
 .rs-description + h2 {
   margin-top: 1.25rem;
 }

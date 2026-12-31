@@ -39,18 +39,22 @@ final readonly class StreamSync
             'server_id' => $server->id,
             'stream_id' => $stream->id,
             'stream_name' => mb_substr($stream->name, 0, 100),
+            'dj_port' => $stream->djPort,
         ] + StreamAddresses::of($server, $stream));
     }
 
     /** Stores addresses and name of the stream at its station, if they differ. */
     public function apply(Station $station, Server $server, Stream $stream): void
     {
-        // Until the restart the stream still listens on the old port.
+        // Until the restart the stream still listens on the old ports.
         $port = $stream->restartRequired ? parse_url($station->urlNormal, PHP_URL_PORT) : null;
-        $data = StreamAddresses::of($server, $stream, is_int($port) ? $port : null) + ['stream_name' => mb_substr($stream->name, 0, 100)];
+        $data = StreamAddresses::of($server, $stream, is_int($port) ? $port : null) + [
+            'stream_name' => mb_substr($stream->name, 0, 100),
+            'dj_port' => $stream->restartRequired && $station->djPort > 0 ? $station->djPort : $stream->djPort,
+        ];
         $stored = [
             'url_normal' => $station->urlNormal, 'url_low' => $station->urlLow, 'url_high' => $station->urlHigh,
-            'stream_name' => $station->streamName,
+            'stream_name' => $station->streamName, 'dj_port' => $station->djPort,
         ];
         if ($data !== $stored) {
             $this->stations->save($station->id, $data);

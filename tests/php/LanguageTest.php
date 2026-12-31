@@ -15,6 +15,7 @@ namespace Daries\Radio\Tests;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
+use Daries\Radio\Dj\DjResult;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
@@ -54,6 +55,11 @@ final class LanguageTest extends TestCase
         }
         foreach (['create', 'update', 'delete', 'reset', 'accept'] as $action) {
             self::assertContains(\sprintf('log.radio.dj.%s', $action), $keys);
+        }
+        foreach (DjResult::cases() as $result) {
+            if ($result !== DjResult::Saved) {
+                self::assertContains(\sprintf('radio.dj.error.%s', $result->value), $keys);
+            }
         }
         foreach (SourceError::cases() as $error) {
             self::assertContains(\sprintf('radio.status.error.%s', $error->value), $keys);
