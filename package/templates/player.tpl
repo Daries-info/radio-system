@@ -13,11 +13,13 @@
     <link rel="stylesheet" href="{{ asset('css/site.css') }}">
     <link rel="stylesheet" href="{{ $app->styles->url('site') }}">
     <link rel="stylesheet" href="{{ asset('packages/daries.radio-system/player.css') }}">
+    <script src="{{ asset('packages/daries.radio-system/js/player.js') }}" defer></script>
 </head>
 <body
     class="rs-player @if($window)is-window @endif"
     data-base="{{ $app->request->base }}"
     data-window="{{ url('radio/player', ['window' => 1]) }}"
+    data-requested="{{ $requested ? 1 : 0 }}"
     data-autoplay="{{ $autoplay ? 1 : 0 }}"
     data-text-play="{{ t('radio.player.play') }}"
     data-text-stop="{{ t('radio.player.stop') }}"

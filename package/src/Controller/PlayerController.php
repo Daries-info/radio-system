@@ -39,6 +39,8 @@ final class PlayerController extends Controller
             'stations' => $stations,
             'selected' => $selected ?? $stations[0],
             'window' => $this->request->query('window') === '1',
+            // Else the browser chooses the station it has remembered.
+            'requested' => $selected !== null,
             // Only the station which was asked for starts by itself, never another one.
             'autoplay' => $selected !== null && $this->request->query('play') === '1',
         ]);
