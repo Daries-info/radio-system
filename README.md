@@ -20,6 +20,7 @@ The package is in early development.
 - Tonveil servers, managed in the admin panel under Radio system: connection, version, role and rights of the API key
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
+- A crew area which shows what the streams are doing and lets the crew skip titles, put a waiting DJ on air and disconnect DJs
 - User interface in English and German
 
 The visibility protects the pages of a station only: whoever knows the stream address can always listen.
@@ -33,7 +34,7 @@ The visibility protects the pages of a station only: whoever knows the stream ad
 
 ### Title and listeners
 
-Choose the kind of server at a station. The radio system then reads its public status page: `/stats` (Shoutcast 2), `/7.html` (Shoutcast 1) or `/status-json.xsl` (Icecast 2). The title which comes next is never read.
+Choose the kind of server at a station. The radio system then reads its public status page: `/stats` (Shoutcast 2), `/7.html` (Shoutcast 1) or `/status-json.xsl` (Icecast 2). Visitors are never shown the title which comes next.
 
 - A server is asked at most every 10 seconds, however many visitors there are. Redirects are not followed.
 - The page with the whole history goes back one day (the last 24 hours) unless set otherwise at the station, and never further than the played titles are kept.
@@ -58,10 +59,23 @@ The streams of a server are managed on its page. What can be done there depends 
 
 - "Take over as a station" makes a station of a stream, inactive until you switch it on. Its addresses follow the stream: the normal one is `/stream` on the listener port, "high quality" and "save data" are the highest and lowest MP3 bitrate if they differ from the default.
 - Browsers play them on a website with HTTPS only if they trust the certificate of the stream. Whether the addresses start with `https://` is set at the server; listeners reach the host given there as public address.
-- Title and listeners come from the status of the stream. Jingles and ads are not shown, the title before them stays. The title which comes next is never read.
+- Title and listeners come from the status of the stream. Jingles and ads are not shown, the title before them stays. Visitors are never shown the title which comes next.
 - The history is taken from Tonveil, so nothing is missing after a pause of the website, as far as the played titles are kept. It is read by a task, which needs a cron job of the server to run regularly.
 - Deleting a stream or a server here switches off its stations and keeps their history. A stream deleted in Tonveil leaves its station in place, with a warning in the admin panel.
 - The export has everything which was on air from one day to another, at most 366 days, with the times in the zone of the stream: start, duration, artist, title, source, type and name of the DJ.
+
+### Crew area
+
+The page `radio/crew` shows every active Tonveil station, whoever may see it on the website, and updates itself every five seconds. In the header menu it is listed next to the stations below the heading "Radio", which can be changed in the menu settings of the ACP. Two rights, which groups do not have at first: "See the crew area of the radio" and "Control what is on air". Guests never get in.
+
+- **Skip** ends the title of the AutoDJ. It is not offered while a DJ waits, as the DJ would go on air with it.
+- **Put on air now** ends the running title for a waiting DJ.
+- **Disconnect** removes the DJ and keeps them out of this stream for the chosen time. A block cannot be taken back.
+- An action only hits the title or DJ which the page showed: if something else is on air by then, nothing happens. One exception: Tonveil tells only whether a DJ waits or not, so a DJ who had dropped out and just came back is still disconnected.
+- What was done, and by whom, is in the log of the admin panel; an action without a clear answer is marked there. Tonveil itself only notes the API key.
+- The API key of the server needs the right to control streams (manager or operator). Starting and stopping streams stays in the admin panel.
+- "Crew sees the next title" in the settings of the radio shows the title which the AutoDJ plays next, off at first. The German collecting society GVL forbids web radios previews of their program: check what your licences allow.
+- Every open crew page asks Tonveil for each station every five seconds; it is meant for a team.
 
 ## Requirements
 

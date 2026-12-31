@@ -144,3 +144,26 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.rs-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.875rem;
+}
+
+.rs-actions,
+.rs-kick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rs-actions {
+  margin-top: 0.875rem;
+}
+
+.rs-kick select {
+  width: auto;
+}

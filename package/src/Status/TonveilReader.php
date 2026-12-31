@@ -21,6 +21,7 @@ use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\HistoryApi;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
+use Daries\Radio\Tonveil\ServerFailures;
 use Daries\Radio\Tonveil\Servers;
 use Daries\Radio\Tonveil\StreamsApi;
 use Daries\Radio\Tonveil\StreamStatus;
@@ -33,9 +34,6 @@ final readonly class TonveilReader
 {
     /** Visitors wait for the answer. */
     private const int SECONDS = 3;
-
-    /** Pause for all stations of a server which did not answer. */
-    private const int PAUSE = 30;
 
     public function __construct(
         private Stations $stations,
@@ -167,33 +165,13 @@ final readonly class TonveilReader
     /** Notes at the server what keeps it from being asked. */
     private function failure(Server $server, TonveilException $e, int $now): SourceError
     {
-        $failed = ['error' => $e->error->value, 'failures' => $server->failures + 1, 'checked_at' => $now];
-        switch ($e->error) {
-            case TonveilError::Unauthorized:
-                // No further attempts: Tonveil blocks an address after failed logins.
-                $this->servers->record($server, $failed);
+        new ServerFailures($this->servers)->note($server, $e, $now);
 
-                return SourceError::Server;
-            case TonveilError::RateLimited:
-                $this->servers->record($server, $failed + ['next_check_at' => $now + min($e->retryAfter ?? 600, 3600)]);
-
-                return SourceError::Server;
-            case TonveilError::Certificate:
-                // The next check reads the new one and asks for a confirmation.
-                $this->servers->record($server, $failed + ['next_check_at' => 0]);
-
-                return SourceError::Server;
-            case TonveilError::Unreachable:
-            case TonveilError::Unavailable:
-                $this->servers->record($server, ['retry_at' => $now + self::PAUSE]);
-
-                return SourceError::Unreachable;
-            case TonveilError::Refused:
-                return $e->apiCode === 'not_found' ? SourceError::Stream : SourceError::Answer;
-            case TonveilError::Answer:
-                return SourceError::Answer;
-            default:
-                return SourceError::Server;
-        }
+        return match ($e->error) {
+            TonveilError::Unreachable, TonveilError::Unavailable => SourceError::Unreachable,
+            TonveilError::Refused => $e->apiCode === 'not_found' ? SourceError::Stream : SourceError::Answer,
+            TonveilError::Answer => SourceError::Answer,
+            default => SourceError::Server,
+        };
     }
 }

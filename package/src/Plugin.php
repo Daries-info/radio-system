@@ -15,11 +15,15 @@ namespace Daries\Radio;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
+use Daries\Radio\Controller\CrewController;
 use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
+use Daries\Radio\Crew\CrewAccess;
+use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
+use Daries\Radio\Site\HeaderMenu;
 use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\StatusHttp;
@@ -36,6 +40,7 @@ use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
 use Daries\Radio\Tonveil\Transport;
 use Forenkern\App;
+use Forenkern\Package\Lifecycle;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
 use Forenkern\View\Html;
@@ -44,7 +49,7 @@ use Forenkern\User\User;
 
 use function Forenkern\t;
 
-final class Plugin implements \Forenkern\Package\Plugin
+final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
 {
     /** Runs on every request: register only, no database queries. */
     public function boot(Registrar $register): void
@@ -52,14 +57,29 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->permission(new Permission('daries.radio-system.view', 'radio', guests: true, members: true));
         $register->permission(new Permission('daries.radio-system.stations', 'admin'));
         $register->permission(new Permission(Server::MANAGE, 'admin'));
+        $register->permission(new Permission(CrewAccess::VIEW, 'radio'));
+        $register->permission(new Permission(CrewAccess::CONTROL, 'radio'));
 
         $register->provide(static fn(): RadioPage => new RadioPage());
 
         $this->website($register, $register->app);
         $this->player($register, $register->app);
+        $this->crew($register, $register->app);
         $this->status($register, $register->app);
         $this->administration($register, $register->app);
         $this->servers($register, $register->app);
+    }
+
+    public function installed(App $app): void
+    {
+        new HeaderMenu($app->menus)->create();
+    }
+
+    public function updated(App $app, string $from): void {}
+
+    public function removing(App $app): void
+    {
+        new HeaderMenu($app->menus)->remove();
     }
 
     private function website(Registrar $register, App $app): void
@@ -71,7 +91,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->get('radio/now/{id}/recent', [NowController::class, 'recent']);
-        $register->menu('header', 'radio.title', 'radio', Station::VIEW);
+        $register->menu('header', 'radio.menu.stations', 'radio', Station::VIEW);
         $register->home('radio.title', [StationController::class, 'home'], Station::VIEW, 'radio');
         new Boxes($app)->register($register);
         $register->css('radio.css', when: static fn(): bool => RadioPage::of($app)->shown);
@@ -117,6 +137,19 @@ final class Plugin implements \Forenkern\Package\Plugin
         // The play button of a station needs the script without a bar too.
         $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || RadioPage::of($app)->station);
         $register->js('js/station.js', when: static fn(): bool => RadioPage::of($app)->station);
+    }
+
+    private function crew(Registrar $register, App $app): void
+    {
+        $register->setting(new Setting(LivePayload::NEXT_TITLE, 'radio', 'bool', false));
+        $register->get('radio/crew', [CrewController::class, 'index'], CrewAccess::VIEW, login: true);
+        // Checked in the controller, see there.
+        $register->get('radio/crew/live', [CrewController::class, 'live']);
+        foreach (['skip' => 'skip', 'on-air' => 'onAir', 'disconnect' => 'disconnect'] as $path => $action) {
+            $register->post(\sprintf('radio/crew/{id}/%s', $path), [CrewController::class, $action], CrewAccess::VIEW, login: true);
+        }
+        $register->menu('header', 'radio.crew', 'radio/crew', CrewAccess::VIEW);
+        $register->js('js/crew.js', when: static fn(): bool => RadioPage::of($app)->crew);
     }
 
     /** Titles and listeners of the servers of the stations. */

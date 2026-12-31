@@ -27,6 +27,9 @@ final class RadioPage
     /** The page of a station, which has a play button. */
     public private(set) bool $station = false;
 
+    /** The live page of the crew. */
+    public private(set) bool $crew = false;
+
     public static function of(App $app): self
     {
         $page = $app->service(self::SERVICE);
@@ -42,5 +45,10 @@ final class RadioPage
     public function showStation(): void
     {
         $this->shown = $this->station = true;
+    }
+
+    public function showCrew(): void
+    {
+        $this->shown = $this->crew = true;
     }
 }
