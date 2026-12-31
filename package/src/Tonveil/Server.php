@@ -45,6 +45,10 @@ final readonly class Server
         public ?TonveilError $error,
         public string $revision,
         public int $updatedAt,
+        /** Whether listeners get the streams over HTTPS. */
+        public bool $streamHttps = true,
+        /** No requests for titles before then, after the server could not be reached. */
+        public int $retryAt = 0,
     ) {}
 
     /** @param array<string, mixed> $row */
@@ -75,6 +79,8 @@ final readonly class Server
             TonveilError::tryFrom((string)($row['error'] ?? '')),
             (string)($row['revision'] ?? ''),
             (int)($row['updated_at'] ?? 0),
+            (bool)($row['stream_https'] ?? true),
+            (int)($row['retry_at'] ?? 0),
         );
     }
 
@@ -104,6 +110,30 @@ final readonly class Server
     public function usable(): bool
     {
         return $this->state() === 'connected';
+    }
+
+    /**
+     * Whether a request with the key can be sent now. Also after a short outage: the stored
+     * state is only checked every few minutes. Never after a refused key, or without a
+     * confirmed certificate.
+     */
+    public function mayBeAsked(int $now): bool
+    {
+        if ($this->trust === Trust::None || $this->pendingCertificate !== '') {
+            return false;
+        }
+
+        return match ($this->error) {
+            null, TonveilError::Unreachable, TonveilError::Unavailable, TonveilError::Answer,
+            TonveilError::Refused, TonveilError::Forbidden => true,
+            TonveilError::RateLimited => $this->nextCheckAt <= $now,
+            default => false,
+        };
+    }
+
+    public function has(string $permission): bool
+    {
+        return in_array($permission, $this->permissions, true);
     }
 
     /** Whether someone has to look at it. A short outage is no reason yet. */

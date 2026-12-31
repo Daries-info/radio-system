@@ -1,10 +1,11 @@
 /**
  * Answers like Tonveil, for the tests of the client. Development only.
  *
- *   node tests/ts/fake-tonveil.ts <certificate> <key> <log> [health case]
+ *   node tests/ts/fake-tonveil.ts <certificate> <key> <log> [health case] [state file]
  *
  * Listens on a free port of 127.0.0.1 and prints it. The API key chooses the answer of
- * /me, the health case the one of /health. Each request is noted in the log.
+ * /me and of the streams, the health case the one of /health. Each request is noted in the
+ * log, streams come from the state file.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -15,28 +16,56 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { FakeStreams } from './fake-streams.ts';
 
 export class FakeTonveil {
   private readonly log: string;
   private readonly health: string;
+  private readonly streams: FakeStreams;
 
-  constructor(log: string, health = 'ok') {
+  constructor(log: string, health = 'ok', state = `${log}.state`) {
     this.log = log;
     this.health = health;
+    this.streams = new FakeStreams(state);
   }
 
   handle(request: IncomingMessage, response: ServerResponse): void {
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => this.route(request, response, body));
+  }
+
+  private route(request: IncomingMessage, response: ServerResponse, body: string): void {
     const path = request.url ?? '';
+    const method = request.method ?? 'GET';
     const authorization = request.headers.authorization;
-    appendFileSync(this.log, `${JSON.stringify({ path, authorization: authorization !== undefined })}\n`);
+    const data = body === '' ? {} : (JSON.parse(body) as Record<string, unknown>);
+    appendFileSync(this.log, `${JSON.stringify({ path, method, body: data, authorization: authorization !== undefined })}\n`);
+    const key = authorization?.replace('Bearer ', '') ?? '';
     if (path === '/api/v1/health') {
       this.answer(response, this.health, { status: 'ok' });
-    } else if (path === '/api/v1/me') {
-      const key = authorization?.replace('Bearer ', '') ?? '';
-      this.answer(response, key, this.identity(key));
-    } else {
-      this.error(response, 404, 'not_found');
+      return;
     }
+    if (path === '/api/v1/me') {
+      this.answer(response, key, this.identity(key));
+      return;
+    }
+    if (path.startsWith('/api/v1/streams')) {
+      // Keys which stand for an error answer the streams with it too.
+      if (key !== 'ok') {
+        this.answer(response, key, {});
+        return;
+      }
+      const reply = this.streams.reply(method, new URL(path, 'https://localhost'), data);
+      if (reply === undefined) {
+        return;
+      }
+      if (reply !== null) {
+        response.writeHead(reply.status, { 'content-type': 'application/json' }).end(reply.status === 204 ? '' : JSON.stringify(reply.body));
+        return;
+      }
+    }
+    this.error(response, 404, 'not_found');
   }
 
   private identity(key: string): Record<string, unknown> {
@@ -109,12 +138,12 @@ export class FakeTonveil {
 }
 
 if (import.meta.main) {
-  const [certificate, key, log, health] = process.argv.slice(2);
+  const [certificate, key, log, health, state] = process.argv.slice(2);
   if (certificate === undefined || key === undefined || log === undefined) {
     console.error('Usage: node tests/ts/fake-tonveil.ts <certificate> <key> <log> [health case]');
     process.exit(1);
   }
-  const fake = new FakeTonveil(log, health);
+  const fake = new FakeTonveil(log, health, state);
   const server = createServer({ cert: readFileSync(certificate), key: readFileSync(key) }, (request, response) => fake.handle(request, response));
   server.listen(0, '127.0.0.1', () => console.log((server.address() as AddressInfo).port));
 }

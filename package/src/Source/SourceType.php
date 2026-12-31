@@ -19,6 +19,8 @@ enum SourceType: string
     case Shoutcast2 = 'shoutcast2';
     case Shoutcast1 = 'shoutcast1';
     case Icecast = 'icecast';
+    /** A stream of a managed server, asked through its API. */
+    case Tonveil = 'tonveil';
 
     /** Whether the server can tell title and listeners. */
     public function hasStatus(): bool
@@ -26,11 +28,11 @@ enum SourceType: string
         return $this !== self::Url;
     }
 
-    /** Null if the server cannot be asked. */
+    /** Null if there is no status page to ask. */
     public function source(): ?StationSource
     {
         return match ($this) {
-            self::Url => null,
+            self::Url, self::Tonveil => null,
             self::Shoutcast2 => new Shoutcast2Source(),
             self::Shoutcast1 => new Shoutcast1Source(),
             self::Icecast => new IcecastSource(),

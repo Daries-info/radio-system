@@ -14,18 +14,23 @@ namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
+use Daries\Radio\Controller\Admin\StreamController;
 use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\RadioPage;
+use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Status\Collector;
 use Daries\Radio\Status\History;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Status\TonveilReader;
+use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
@@ -122,7 +127,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->task('status', 1, static function () use ($app): void {
             // The dashboard tells that curl is missing, a failing task would fill the log every minute.
             if (StatusHttp::available()) {
-                new Collector(new Stations($app->db), new StatusStore($app->db), new History($app->db), new StatusHttp())->run(time());
+                new Collector(new Stations($app->db), new StatusStore($app->db), new History($app->db), new StatusHttp(), TonveilReader::of($app))
+                    ->run(time(), (int)$app->settings->get(History::KEEP_PLAYS));
             }
         });
         $register->task('cleanup', 1440, static fn() => new History($app->db)->cleanup(
@@ -139,6 +145,18 @@ final class Plugin implements \Forenkern\Package\Plugin
             }
 
             return $app->settings->get('system.cron') === 'server' ? null : ['text' => t('radio.check.no_cron'), 'path' => 'admin/tasks'];
+        });
+        $register->check(static function () use ($app): ?array {
+            if (!$app->user->can(Station::MANAGE)) {
+                return null;
+            }
+            $titles = $app->db->column(
+                'SELECT s.title FROM {radio_stations} s JOIN {radio_status} st ON st.station_id = s.id
+                    WHERE s.active = 1 AND st.error = ? ORDER BY s.title',
+                [SourceError::Stream->value],
+            );
+
+            return $titles === [] ? null : ['text' => t('radio.check.stream_gone', ['names' => implode(', ', $titles)]), 'path' => 'admin/radio/stations'];
         });
     }
 
@@ -162,7 +180,9 @@ final class Plugin implements \Forenkern\Package\Plugin
     {
         $manage = Server::MANAGE;
         $register->task('servers', 10, static function () use ($app): void {
-            new ServerCheck(new Servers($app->db), $app->crypto, new Transport())->due(time());
+            $servers = new Servers($app->db);
+            new ServerCheck($servers, $app->crypto, new Transport())->due(time());
+            new StreamSync(new Stations($app->db), $servers, new Clients($app->crypto, new Transport()))->all();
         });
         // Reads the stored results only, the overview must not wait for a server.
         $register->check(static function () use ($app, $manage): ?array {
@@ -185,5 +205,22 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->adminPost('radio/servers/{id}/check', [ServerController::class, 'check'], $manage);
         $register->adminPost('radio/servers/{id}/trust', [ServerController::class, 'trust'], $manage);
         $register->adminPost('radio/servers/{id}/delete', [ServerController::class, 'delete'], $manage);
+        $this->streams($register, $manage);
+    }
+
+    private function streams(Registrar $register, string $manage): void
+    {
+        $path = 'radio/servers/{id}/streams';
+        $register->adminGet($path, [StreamController::class, 'index'], $manage);
+        // Before {sid}, which would match "new" too.
+        $register->adminGet(\sprintf('%s/new', $path), [StreamController::class, 'create'], $manage);
+        $register->adminPost(\sprintf('%s/new', $path), [StreamController::class, 'store'], $manage);
+        $register->adminGet(\sprintf('%s/{sid}', $path), [StreamController::class, 'edit'], $manage);
+        $register->adminPost(\sprintf('%s/{sid}', $path), [StreamController::class, 'update'], $manage);
+        $register->adminGet(\sprintf('%s/{sid}/history', $path), [StreamController::class, 'history'], $manage);
+        $register->adminPost(\sprintf('%s/{sid}/history', $path), [StreamController::class, 'export'], $manage);
+        foreach (['start', 'stop', 'restart', 'delete', 'adopt'] as $action) {
+            $register->adminPost(\sprintf('%s/{sid}/%s', $path, $action), [StreamController::class, $action], $manage);
+        }
     }
 }

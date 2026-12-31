@@ -52,16 +52,17 @@ final readonly class StatusStore
         return $reserved ? $claim : null;
     }
 
-    public function succeeded(int $station, string $claim, NowPlaying $playing, int $now): void
+    /** @param bool $record whether the title goes into the history */
+    public function succeeded(int $station, string $claim, NowPlaying $playing, int $now, bool $record = true): void
     {
         $song = $playing->online && $playing->title !== '' ? $this->history->song($playing->artist, $playing->title, $now) : null;
-        $this->db->transaction(function () use ($station, $claim, $playing, $song, $now): void {
+        $this->db->transaction(function () use ($station, $claim, $playing, $song, $now, $record): void {
             // Clearing the claim always changes the row: MariaDB counts changed rows only.
             $written = $this->db->query(
                 'UPDATE {radio_status} SET claim = ?, online = ?, song_id = ?, listeners = ?, seen_at = ?, failures = 0, error = ?, next_check_at = ? WHERE station_id = ? AND claim = ?',
                 ['', $playing->online, $song, $playing->online ? $playing->listeners : null, $now, '', $now + self::INTERVAL, $station, $claim],
             )->rowCount() === 1;
-            if ($written && $song !== null) {
+            if ($written && $record && $song !== null) {
                 $this->history->play($station, $song, $now);
             }
         });

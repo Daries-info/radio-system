@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Station;
 
+use Daries\Radio\Source\SourceType;
 use Forenkern\Database\Connection;
 use Forenkern\User\User;
 
@@ -44,6 +45,39 @@ final readonly class Stations
         return array_values(array_filter($this->all(), static fn(Station $station): bool => $station->active && $station->source->hasStatus()));
     }
 
+    /** @return list<Station> which play a stream of the server */
+    public function ofServer(int $server): array
+    {
+        return array_map(
+            Station::fromRow(...),
+            $this->db->all('SELECT * FROM {radio_stations} WHERE server_id = ? ORDER BY sort, id', [$server]),
+        );
+    }
+
+    public function ofStream(int $server, string $stream): ?Station
+    {
+        $row = $this->db->row('SELECT * FROM {radio_stations} WHERE server_id = ? AND stream_id = ?', [$server, $stream]);
+
+        return $row === null ? null : Station::fromRow($row);
+    }
+
+    /**
+     * Takes a station off its stream, which is gone: inactive and without addresses. The
+     * played titles stay.
+     */
+    public function detach(Station $station): void
+    {
+        $this->db->transaction(function () use ($station): void {
+            $this->save($station->id, [
+                'source' => SourceType::Url->value, 'url_normal' => '', 'url_low' => '', 'url_high' => '', 'active' => 0,
+                'server_id' => null, 'stream_id' => null, 'stream_name' => '', 'history_until' => 0,
+            ]);
+            // Another stream may use the same ids.
+            $this->db->query('UPDATE {radio_plays} SET remote_id = NULL WHERE station_id = ?', [$station->id]);
+            $this->db->delete('radio_status', ['station_id' => $station->id]);
+        });
+    }
+
     public function activeCount(): int
     {
         return $this->db->count('SELECT COUNT(*) FROM {radio_stations} WHERE active = 1');
@@ -58,7 +92,7 @@ final readonly class Stations
     /**
      * Creates the station if the id is null.
      *
-     * @param array<string, int|string> $data columns without id and times
+     * @param array<string, int|string|null> $data columns without id and times
      */
     public function save(?int $id, array $data): int
     {

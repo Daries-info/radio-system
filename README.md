@@ -18,6 +18,8 @@ The package is in early development.
 - Current title and the last ten on the page of a station, updated without reloading, and a page with the history of the last days; the earlier titles and that page can be switched off per station
 - The radio as start page, its pages to assign boxes to, and the current listeners in the statistics box
 - Tonveil servers, managed in the admin panel under Content: connection, version, role and rights of the API key
+- Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
+- Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
 - User interface in English and German
 
 The visibility protects the pages of a station only: whoever knows the stream address can always listen.
@@ -26,6 +28,7 @@ The visibility protects the pages of a station only: whoever knows the stream ad
 
 - A website with HTTPS plays streams with `https://` only. Stations without are offered to external players.
 - A stream which redirects to another server or port is blocked by the browser: enter the address it leads to.
+- A quality which cannot be played is replaced by the normal one.
 - Some browsers do not resume playback by themselves after a page change. The player then offers to continue.
 
 ### Title and listeners
@@ -47,7 +50,18 @@ Add a server with the address of its API and an API key of its own for this webs
 - With a certificate of a public authority, enter the name it is issued for as address.
 - The key is stored encrypted and never shown again. A changed address needs the key again.
 - The servers are checked every 10 minutes, problems are shown in the overview of the admin panel. After a refused key no further attempt is made until it is changed or checked by hand, as Tonveil blocks an address after failed logins.
-- Managing them needs the right to manage Tonveil servers.
+- Managing them and their streams needs the right to manage Tonveil servers.
+
+### Streams and stations of Tonveil
+
+The streams of a server are managed on its page. What can be done there depends on the role and the rights of the API key; creating needs a key for all streams.
+
+- "Take over as a station" makes a station of a stream, inactive until you switch it on. Its addresses follow the stream: the normal one is `/stream` on the listener port, "high quality" and "save data" are the highest and lowest MP3 bitrate if they differ from the default.
+- Browsers play them on a website with HTTPS only if they trust the certificate of the stream. Whether the addresses start with `https://` is set at the server; listeners reach the host given there as public address.
+- Title and listeners come from the status of the stream. Jingles and ads are not shown, the title before them stays. The title which comes next is never read.
+- The history is taken from Tonveil, so nothing is missing after a pause of the website, as far as the played titles are kept. It is read by a task, which needs a cron job of the server to run regularly.
+- Deleting a stream or a server here switches off its stations and keeps their history. A stream deleted in Tonveil leaves its station in place, with a warning in the admin panel.
+- The export has everything which was on air from one day to another, at most 366 days, with the times in the zone of the stream: start, duration, artist, title, source, type and name of the DJ.
 
 ## Requirements
 
@@ -68,7 +82,7 @@ php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations and se
 node bin/test-stream.ts cert key address port [status port] # test tone and status pages
 ```
 
-Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well.
+Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well, its certificate confirmed, and the stream named in `streamID` taken over as a station.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 

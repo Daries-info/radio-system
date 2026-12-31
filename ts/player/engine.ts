@@ -18,6 +18,8 @@ export class Engine {
   private readonly interrupted: () => void;
 
   private address = '';
+  /** Tried once if the address fails before it has played. */
+  private fallback = '';
   private attempt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private watchdog: ReturnType<typeof setTimeout> | undefined;
@@ -35,13 +37,14 @@ export class Engine {
     audio.addEventListener('playing', () => {
       clearTimeout(this.watchdog);
       this.attempt = 0;
+      this.fallback = '';
       this.report('playing');
     });
     audio.addEventListener('waiting', () => {
       this.report('connecting');
       this.watch();
     });
-    audio.addEventListener('error', () => this.lost());
+    audio.addEventListener('error', () => this.broken());
     audio.addEventListener('ended', () => this.lost());
     audio.addEventListener('pause', () => {
       // Paused from outside, for example when the headphones are pulled out.
@@ -51,10 +54,11 @@ export class Engine {
     });
   }
 
-  start(address: string): void {
+  start(address: string, fallback = ''): void {
     this.release();
     this.wanted = true;
     this.address = address;
+    this.fallback = fallback === address ? '' : fallback;
     this.attempt = 0;
     this.connect();
   }
@@ -102,6 +106,20 @@ export class Engine {
     if (this.wanted) {
       this.changed(state);
     }
+  }
+
+  /** The server may refuse a quality, the normal address is tried instead. */
+  private broken(): void {
+    if (!this.wanted || this.retrying || this.fallback === '') {
+      this.lost();
+      return;
+    }
+    this.address = this.fallback;
+    this.fallback = '';
+    this.changed('connecting');
+    this.retrying = true;
+    this.drop();
+    this.connect();
   }
 
   private lost(): void {

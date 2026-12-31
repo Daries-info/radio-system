@@ -23,6 +23,8 @@ final class TonveilException extends RuntimeException
         public readonly string $apiCode = '',
         public readonly array $details = [],
         public readonly ?int $retryAfter = null,
+        /** A change which was sent, but not answered: it may have been carried out. */
+        public readonly bool $unknown = false,
     ) {
         parent::__construct($apiCode === '' ? $error->value : \sprintf('%s: %s', $error->value, $apiCode));
     }

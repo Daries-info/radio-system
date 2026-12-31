@@ -20,6 +20,7 @@ final class FakeTonveil
     public readonly ServerAddress $address;
 
     private readonly string $log;
+    private readonly string $state;
 
     /** @var resource */
     private $process;
@@ -30,8 +31,9 @@ final class FakeTonveil
     public function __construct(public readonly TestCertificate $certificate, string $health = 'ok')
     {
         $this->log = \sprintf('%s/requests-%s.log', $certificate->folder, bin2hex(random_bytes(4)));
+        $this->state = \sprintf('%s.state', $this->log);
         $process = proc_open(
-            ['node', \sprintf('%s/ts/fake-tonveil.ts', dirname(__DIR__)), $certificate->certificateFile, $certificate->keyFile, $this->log, $health],
+            ['node', \sprintf('%s/ts/fake-tonveil.ts', dirname(__DIR__)), $certificate->certificateFile, $certificate->keyFile, $this->log, $health, $this->state],
             [1 => ['pipe', 'w'], 2 => ['file', '/dev/null', 'w']],
             $this->pipes,
         );
@@ -46,12 +48,29 @@ final class FakeTonveil
         $this->address = new ServerAddress('127.0.0.1', $port);
     }
 
-    /** @return list<array{path: string, authorization: bool}> */
+    /**
+     * Streams, status and history which the server tells, by stream id.
+     *
+     * @param array<string, mixed> $state
+     */
+    public function set(array $state): void
+    {
+        file_put_contents($this->state, json_encode($state, JSON_THROW_ON_ERROR));
+    }
+
+    /** @return array<string, mixed> */
+    public function state(): array
+    {
+        /** @var array<string, mixed> */
+        return is_file($this->state) ? json_decode((string)file_get_contents($this->state), true) : [];
+    }
+
+    /** @return list<array{path: string, method: string, body: array<string, mixed>, authorization: bool}> */
     public function requests(): array
     {
         $lines = is_file($this->log) ? (array)file($this->log, FILE_IGNORE_NEW_LINES) : [];
 
-        /** @var list<array{path: string, authorization: bool}> */
+        /** @var list<array{path: string, method: string, body: array<string, mixed>, authorization: bool}> */
         return array_map(static fn($line): mixed => json_decode((string)$line, true), $lines);
     }
 

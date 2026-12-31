@@ -7,10 +7,15 @@
             <h1>{{ $server === null ? t('radio.server.new') : $server->name }}</h1>
         </div>
         @if($server !== null)
-            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/check', $server->id)) }}" class="row">
-                {{ csrf() }}
-                <button class="btn">{{ icon('refresh-cw') }}{{ t('radio.server.check') }}</button>
-            </form>
+            <div class="row">
+                @if($server->mayBeAsked(time()) && $server->has('streams:read'))
+                    <a class="btn" href="{{ url(sprintf('admin/radio/servers/%d/streams', $server->id)) }}">{{ icon('music') }}{{ t('radio.streams') }}</a>
+                @endif
+                <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/check', $server->id)) }}">
+                    {{ csrf() }}
+                    <button class="btn">{{ icon('refresh-cw') }}{{ t('radio.server.check') }}</button>
+                </form>
+            </div>
         @endif
     </div>
     @if($server !== null)
@@ -106,7 +111,7 @@
     @if($server !== null)
         <section class="panel narrow danger-zone">
             <h2>{{ t('delete') }}</h2>
-            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/delete', $server->id)) }}" data-confirm="{{ t('radio.server.delete_confirm', ['name' => $server->name]) }}">
+            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/delete', $server->id)) }}" data-confirm="{{ $stations === [] ? t('radio.server.delete_confirm', ['name' => $server->name]) : t('radio.server.delete_confirm_stations', ['name' => $server->name, 'stations' => implode(', ', $stations)]) }}">
                 {{ csrf() }}
                 <button class="btn btn-danger">{{ t('delete') }}</button>
             </form>

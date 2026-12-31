@@ -35,7 +35,61 @@ final class Client
      */
     public function get(string $path, bool $authenticate = true): array
     {
-        $answer = $this->transport->get($this->address, $path, $this->pin, $authenticate ? $this->key : null);
+        return $this->read($this->transport->get($this->address, $path, $this->pin, $authenticate ? $this->key : null));
+    }
+
+    /**
+     * @param array<string, mixed>|null $body
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    public function post(string $path, ?array $body = null): array
+    {
+        return $this->change('POST', $path, $body);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    public function patch(string $path, array $body): array
+    {
+        return $this->change('PATCH', $path, $body);
+    }
+
+    /** @throws TonveilException */
+    public function delete(string $path): void
+    {
+        $this->change('DELETE', $path, null);
+    }
+
+    /**
+     * @param array<string, mixed>|null $body
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    private function change(string $method, string $path, ?array $body): array
+    {
+        $answer = $this->transport->send($method, $this->address, $path, $this->pin, $this->key, $body);
+        try {
+            return $this->read($answer);
+        } catch (TonveilException $e) {
+            // Accepted, but the answer cannot be read.
+            throw $answer->status >= 200 && $answer->status < 300 ? new TonveilException($e->error, unknown: true) : $e;
+        }
+    }
+
+    /**
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    private function read(Answer $answer): array
+    {
         $this->certificate = $answer->certificate;
         if ($answer->status === 204) {
             return [];

@@ -18,6 +18,7 @@ use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Status\History;
+use Daries\Radio\Tonveil\StreamSettings;
 use Daries\Radio\Tonveil\TonveilError;
 use Daries\Radio\Tonveil\Trust;
 use PHPUnit\Framework\TestCase;
@@ -58,6 +59,19 @@ final class LanguageTest extends TestCase
         foreach ([Trust::Public, Trust::Pinned] as $trust) {
             self::assertContains(\sprintf('radio.server.trust.%s', $trust->value), $keys);
         }
+        foreach (['offline', 'silence', 'dj', 'autodj'] as $program) {
+            self::assertContains(\sprintf('radio.stream.program.%s', $program), $keys);
+        }
+        foreach (StreamSettings::values(null) as $field => $_) {
+            self::assertContains(\sprintf('radio.stream.field.%s', $field), $keys);
+        }
+        foreach (['conflict', 'port_in_use', 'port_range_exhausted', 'validation_failed', 'not_found'] as $code) {
+            self::assertContains(\sprintf('radio.stream.error.%s', $code), $keys);
+        }
+        foreach (['start', 'stop', 'restart'] as $action) {
+            self::assertContains(\sprintf('radio.stream.done.%s', $action), $keys);
+            self::assertContains(\sprintf('log.radio.stream.%s', $action), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -75,6 +89,11 @@ final class LanguageTest extends TestCase
             'log.radio.server.update',
             'log.radio.server.trust',
             'log.radio.server.delete',
+            'log.radio.stream.create',
+            'log.radio.stream.update',
+            'log.radio.stream.delete',
+            'radio.stream.delete_confirm_station',
+            'radio.server.delete_confirm_stations',
             'task.daries.radio-system.servers',
             'permcat.radio',
             'settings.group.radio',
