@@ -44,7 +44,7 @@ final class Client
      *
      * @throws TonveilException
      */
-    public function post(string $path, ?array $body = null): array
+    public function post(string $path, #[\SensitiveParameter] ?array $body = null): array
     {
         return $this->change('POST', $path, $body);
     }
@@ -55,9 +55,15 @@ final class Client
      *
      * @throws TonveilException
      */
-    public function patch(string $path, array $body): array
+    public function patch(string $path, #[\SensitiveParameter] array $body): array
     {
         return $this->change('PATCH', $path, $body);
+    }
+
+    /** @throws TonveilException */
+    public function put(string $path): void
+    {
+        $this->change('PUT', $path, null);
     }
 
     /** @throws TonveilException */
@@ -72,7 +78,7 @@ final class Client
      *
      * @throws TonveilException
      */
-    private function change(string $method, string $path, ?array $body): array
+    private function change(string $method, string $path, #[\SensitiveParameter] ?array $body): array
     {
         $answer = $this->transport->send($method, $this->address, $path, $this->pin, $this->key, $body);
         try {

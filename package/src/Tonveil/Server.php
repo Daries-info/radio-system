@@ -136,6 +136,12 @@ final readonly class Server
         return in_array($permission, $this->permissions, true);
     }
 
+    /** Whether the key may manage DJ accounts. Tonveil refuses it to keys restricted to streams. */
+    public function managesDjs(): bool
+    {
+        return $this->allStreams && $this->has('djs:read') && $this->has('djs:write');
+    }
+
     /** Whether someone has to look at it. A short outage is no reason yet. */
     public function needsAttention(): bool
     {

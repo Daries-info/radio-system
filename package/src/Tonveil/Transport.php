@@ -71,7 +71,7 @@ final class Transport
         string $path,
         ?string $pin,
         #[\SensitiveParameter] ?string $key,
-        ?array $body = null,
+        #[\SensitiveParameter] ?array $body = null,
     ): Answer {
         return $this->request($address->url($path), $pin, $key, verify: $pin === null, method: $method, body: $body);
     }
@@ -93,7 +93,7 @@ final class Transport
         #[\SensitiveParameter] ?string $key,
         bool $verify,
         string $method = 'GET',
-        ?array $body = null,
+        #[\SensitiveParameter] ?array $body = null,
     ): Answer {
         if (!self::available()) {
             throw new TonveilException(TonveilError::Unsupported);
