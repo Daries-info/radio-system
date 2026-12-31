@@ -6,6 +6,8 @@
  *
  *   php8.4 bin/demo-data.php /path/to/forenkern
  *
+ * RADIO_TEST_STREAM=https://host:port adds a station which plays bin/test-stream.ts.
+ *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
  * @license Radio System License, see LICENSE.md
@@ -63,7 +65,7 @@ final class DemoData
     /** @return list<array{title: string, color: string, url_normal: string, description?: string, url_low?: string, url_high?: string, audience?: string, active?: int}> */
     private function stations(): array
     {
-        return [
+        $stations = [
             [
                 'title' => 'Nightwave',
                 'color' => '#6d4ae0',
@@ -130,6 +132,16 @@ final class DemoData
                 'url_normal' => 'https://silent.example.org/live',
             ],
         ];
+        $tone = (string)getenv('RADIO_TEST_STREAM');
+
+        return $tone === '' ? $stations : [...$stations, [
+            'title' => 'Test Tone',
+            'color' => '#d64545',
+            'description' => 'Plays while the test stream runs.',
+            'url_normal' => \sprintf('%s/normal', $tone),
+            'url_low' => \sprintf('%s/low', $tone),
+            'url_high' => \sprintf('%s/high', $tone),
+        ]];
     }
 
     /** The first group beside the built-in ones, else the owners. */
