@@ -29,6 +29,8 @@ final readonly class Status
         public int $seenAt = 0,
         public ?SourceError $error = null,
         public ?int $songId = null,
+        public string $djId = '',
+        public string $djName = '',
     ) {}
 
     /** "online", "offline" or "unknown". */

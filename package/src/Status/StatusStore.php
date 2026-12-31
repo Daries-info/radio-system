@@ -59,8 +59,12 @@ final readonly class StatusStore
         $this->db->transaction(function () use ($station, $claim, $playing, $song, $now, $record): void {
             // Clearing the claim always changes the row: MariaDB counts changed rows only.
             $written = $this->db->query(
-                'UPDATE {radio_status} SET claim = ?, online = ?, song_id = ?, listeners = ?, seen_at = ?, failures = 0, error = ?, next_check_at = ? WHERE station_id = ? AND claim = ?',
-                ['', $playing->online, $song, $playing->online ? $playing->listeners : null, $now, '', $now + self::INTERVAL, $station, $claim],
+                'UPDATE {radio_status} SET claim = ?, online = ?, song_id = ?, listeners = ?, dj_id = ?, dj_name = ?, seen_at = ?, failures = 0, error = ?, next_check_at = ? WHERE station_id = ? AND claim = ?',
+                [
+                    '', $playing->online, $song, $playing->online ? $playing->listeners : null,
+                    mb_substr($playing->djId, 0, 36), mb_substr($playing->djName, 0, 100),
+                    $now, '', $now + self::INTERVAL, $station, $claim,
+                ],
             )->rowCount() === 1;
             if ($written && $record && $song !== null) {
                 $this->history->play($station, $song, $now);
@@ -98,6 +102,8 @@ final readonly class StatusStore
             (int)$row['seen_at'],
             SourceError::tryFrom((string)$row['error']),
             $online === true && $row['song_id'] !== null ? (int)$row['song_id'] : null,
+            $online === true ? (string)$row['dj_id'] : '',
+            $online === true ? (string)$row['dj_name'] : '',
         );
     }
 

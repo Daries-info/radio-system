@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Status;
 
+use Daries\Radio\Source\ForeignText;
 use Daries\Radio\Source\NowPlaying;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Station\Station;
@@ -132,7 +133,9 @@ final readonly class TonveilReader
             // Without a title Tonveil shows the name of the DJ or of the stream instead.
             $title = in_array($status->title, [$status->djName, $station->streamName], true) ? '' : $status->title;
 
-            return NowPlaying::from(true, '', $title, $status->listeners);
+            $live = NowPlaying::from(true, '', $title, $status->listeners);
+
+            return new NowPlaying(true, $live->artist, $live->title, $live->listeners, $status->djId, ForeignText::clean($status->djName));
         }
         if ($status->program !== 'autodj') {
             return new NowPlaying(true, listeners: $status->listeners);

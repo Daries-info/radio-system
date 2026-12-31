@@ -102,6 +102,19 @@ final class TonveilReaderTest extends TonveilTestCase
         self::assertSame(['Artist - Track'], $this->plays());
     }
 
+    public function testOnlyADjOnAirIsNamed(): void
+    {
+        $dj = ['state' => 'live', 'id' => 'bbbbbbbb-0000-4000-8000-000000000001', 'display_name' => 'DJ Nova'];
+        $this->tell($this->answer(['program' => 'dj', 'dj' => $dj, 'title' => 'Artist - Track']), []);
+        $status = $this->read();
+        self::assertSame([$dj['id'], 'DJ Nova'], [$status->djId, $status->djName]);
+
+        // A DJ who only waits is not on air.
+        $this->tell($this->answer(['program' => 'autodj', 'dj' => ['state' => 'waiting'] + $dj, 'track' => $this->track('autodj', 'Band', 'Song')]), []);
+        $status = $this->read(10);
+        self::assertSame(['', ''], [$status->djId, $status->djName]);
+    }
+
     public function testADjWithoutATitleShowsNone(): void
     {
         foreach (['DJ Nova', 'Studio'] as $number => $placeholder) {

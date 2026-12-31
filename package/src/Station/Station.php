@@ -50,6 +50,8 @@ final readonly class Station
         public ?int $serverId = null,
         public ?string $streamId = null,
         public string $streamName = '',
+        /** Port for DJs, 0 while unknown. */
+        public int $djPort = 0,
     ) {}
 
     /**
@@ -83,6 +85,7 @@ final readonly class Station
             isset($row['server_id']) ? (int)$row['server_id'] : null,
             isset($row['stream_id']) ? (string)$row['stream_id'] : null,
             (string)($row['stream_name'] ?? ''),
+            (int)($row['dj_port'] ?? 0),
         );
     }
 

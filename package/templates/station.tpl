@@ -47,6 +47,15 @@
                     </span>
                 @endif
             </p>
+            <p class="rs-dj" @if($dj === null)hidden@endif>
+                <span class="muted">{{ t('radio.dj.on_air') }}</span>
+                <span class="rs-dj-avatar">
+                    @if($dj !== null)
+                        {{ new \Forenkern\View\Html($dj['avatar']) }}
+                    @endif
+                </span>
+                <a class="rs-dj-name" @if($dj !== null && $dj['url'] !== '')href="{{ $dj['url'] }}"@endif>{{ $dj === null ? '' : $dj['name'] }}</a>
+            </p>
         @endif
         @if($playable)
             <p class="rs-action">

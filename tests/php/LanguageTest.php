@@ -15,6 +15,8 @@ namespace Daries\Radio\Tests;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
+use Daries\Radio\Dj\DjResult;
+use Daries\Radio\Dj\DjState;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Crew\LiveAction;
@@ -44,6 +46,20 @@ final class LanguageTest extends TestCase
         }
         foreach (SourceType::cases() as $source) {
             self::assertContains(\sprintf('radio.source.%s', $source->value), $keys);
+        }
+        foreach (DjState::cases() as $state) {
+            self::assertContains(\sprintf('radio.dj.state.%s', $state->value), $keys);
+            if ($state !== DjState::Active) {
+                self::assertContains(\sprintf('radio.dj.hint.%s', $state->value), $keys);
+            }
+        }
+        foreach (['create', 'update', 'delete', 'reset', 'accept'] as $action) {
+            self::assertContains(\sprintf('log.radio.dj.%s', $action), $keys);
+        }
+        foreach (DjResult::cases() as $result) {
+            if ($result !== DjResult::Saved) {
+                self::assertContains(\sprintf('radio.dj.error.%s', $result->value), $keys);
+            }
         }
         foreach (SourceError::cases() as $error) {
             self::assertContains(\sprintf('radio.status.error.%s', $error->value), $keys);

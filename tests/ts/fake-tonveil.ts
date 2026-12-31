@@ -16,17 +16,20 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { FakeDjs } from './fake-djs.ts';
 import { FakeStreams } from './fake-streams.ts';
 
 export class FakeTonveil {
   private readonly log: string;
   private readonly health: string;
   private readonly streams: FakeStreams;
+  private readonly djs: FakeDjs;
 
   constructor(log: string, health = 'ok', state = `${log}.state`) {
     this.log = log;
     this.health = health;
     this.streams = new FakeStreams(state);
+    this.djs = new FakeDjs(state);
   }
 
   handle(request: IncomingMessage, response: ServerResponse): void {
@@ -50,13 +53,14 @@ export class FakeTonveil {
       this.answer(response, key, this.identity(key));
       return;
     }
-    if (path.startsWith('/api/v1/streams')) {
-      // Keys which stand for an error answer the streams with it too.
+    if (path.startsWith('/api/v1/streams') || path.startsWith('/api/v1/djs')) {
+      // Keys which stand for an error answer the streams and DJs with it too.
       if (key !== 'ok') {
         this.answer(response, key, {});
         return;
       }
-      const reply = this.streams.reply(method, new URL(path, 'https://localhost'), data);
+      const url = new URL(path, 'https://localhost');
+      const reply = this.djs.reply(method, url, data) ?? this.streams.reply(method, url, data);
       if (reply === undefined) {
         return;
       }
@@ -73,7 +77,7 @@ export class FakeTonveil {
       id: '5f7954e2-8f45-4172-8948-f113c3662cf6',
       name: 'website',
       role: 'manager',
-      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:write', 'media:read'],
+      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:read', 'djs:write', 'media:read'],
       all_streams: true,
       stream_ids: [],
       server_version: '0.9.5',

@@ -71,6 +71,17 @@ final class StatusStoreTest extends TestCase
         self::assertSame([true, 'New - Song', 3], [$status->online, $status->song(), $status->listeners]);
     }
 
+    public function testTheDjIsForgottenWithTheNextStatus(): void
+    {
+        $this->store->succeeded($this->station, (string)$this->store->reserve($this->station, self::NOW), new NowPlaying(true, djId: 'id', djName: 'Mia'), self::NOW);
+        self::assertSame(['id', 'Mia'], [$this->store->read($this->station, self::NOW)->djId, $this->store->read($this->station, self::NOW)->djName]);
+        // An old status shows no DJ.
+        self::assertSame('', $this->store->read($this->station, self::NOW + 600)->djId);
+
+        $this->store->succeeded($this->station, (string)$this->store->reserve($this->station, self::NOW + 20), new NowPlaying(true), self::NOW + 20);
+        self::assertSame('', $this->store->read($this->station, self::NOW + 20)->djId);
+    }
+
     public function testWritesAHistoryOfChangesOnly(): void
     {
         foreach (['One', 'one', 'Two', '', 'Two', 'One'] as $number => $title) {

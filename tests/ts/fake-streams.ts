@@ -9,6 +9,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import type { Account } from './fake-djs.ts';
 
 export interface Entry {
   id: number;
@@ -22,6 +23,7 @@ export interface State {
   streams?: Record<string, Record<string, unknown>>;
   status?: Record<string, Record<string, unknown>>;
   history?: Record<string, Entry[]>;
+  djs?: Record<string, Account>;
   /** Skip, on air and disconnect are carried out, but answered with an error. */
   failActions?: boolean;
 }

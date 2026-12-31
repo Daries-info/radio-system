@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Dj\DjSync;
 use Daries\Radio\Source\SourceType;
 use Daries\Radio\Source\StatusAddress;
 use Daries\Radio\Source\StatusHttp;
@@ -23,6 +24,7 @@ use Daries\Radio\Status\Status;
 use Daries\Radio\Status\StatusRefresher;
 use Daries\Radio\Status\StatusStore;
 use Daries\Radio\Status\TonveilReader;
+use Daries\Radio\Tonveil\Servers;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\Response;
 use Forenkern\User\Audience;
@@ -125,6 +127,10 @@ final class StationController extends Controller
         $station = $this->found($this->stations->find($id));
         $this->stations->delete($station->id);
         $this->app->adminLog->add('radio.station.delete', $station->title);
+        $server = $station->serverId === null ? null : new Servers($this->app->db)->find($station->serverId);
+        if ($server !== null) {
+            DjSync::of($this->app)->server($server);
+        }
 
         return $this->redirect(self::PATH, t('deleted'));
     }

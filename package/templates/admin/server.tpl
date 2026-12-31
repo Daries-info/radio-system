@@ -111,7 +111,7 @@
     @if($server !== null)
         <section class="panel narrow danger-zone">
             <h2>{{ t('delete') }}</h2>
-            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/delete', $server->id)) }}" data-confirm="{{ $stations === [] ? t('radio.server.delete_confirm', ['name' => $server->name]) : t('radio.server.delete_confirm_stations', ['name' => $server->name, 'stations' => implode(', ', $stations)]) }}">
+            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/delete', $server->id)) }}" data-confirm="{{ $stations === [] ? t('radio.server.delete_confirm', ['name' => $server->name]) : t('radio.server.delete_confirm_stations', ['name' => $server->name, 'stations' => implode(', ', $stations)]) }}{{ $djs === 0 ? '' : ' ' . t('radio.server.delete_confirm_djs') }}">
                 {{ csrf() }}
                 <button class="btn btn-danger">{{ t('delete') }}</button>
             </form>
