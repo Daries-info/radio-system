@@ -1,0 +1,12 @@
+# Needs the Forenkern core, see bin/prepare-forenkern.sh
+parameters:
+    level: 8
+    phpVersion: 80400
+    paths:
+        - package/src
+        - package/lang
+        - tests/php
+    scanDirectories:
+        - .cache/forenkern/upload/core/src
+    scanFiles:
+        - .cache/forenkern/upload/core/helpers.php

@@ -9,6 +9,19 @@ The package is in early development and has no features yet.
 - Forenkern 1.0.16 or newer (1.x)
 - PHP 8.4 or newer
 
+## Development
+
+Needed: PHP 8.4, Composer, Node.js 24, `zip` and `unzip`.
+
+```sh
+composer install && npm ci
+bin/prepare-forenkern.sh /path/to/forenkern   # once per Forenkern version
+npm run build                                 # dist/forenkern.daries.radio-system.zip
+bin/check.sh                                  # everything, before a pull request
+```
+
+The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
+
 ## License
 
 [Daries.info Free License](LICENSE.md)
