@@ -23,6 +23,7 @@ use Daries\Radio\Crew\CrewAccess;
 use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
+use Daries\Radio\Site\HeaderMenu;
 use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\StatusHttp;
@@ -69,15 +70,17 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $this->servers($register, $register->app);
     }
 
-    /** Lists the crew area below the radio. Only now, so a menu arranged in the ACP stays. */
     public function installed(App $app): void
     {
-        $app->menus->place('daries.radio-system:radio/crew', 'header', 'daries.radio-system:radio');
+        new HeaderMenu($app->menus)->create();
     }
 
     public function updated(App $app, string $from): void {}
 
-    public function removing(App $app): void {}
+    public function removing(App $app): void
+    {
+        new HeaderMenu($app->menus)->remove();
+    }
 
     private function website(Registrar $register, App $app): void
     {
@@ -88,7 +91,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
         $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->get('radio/now/{id}/recent', [NowController::class, 'recent']);
-        $register->menu('header', 'radio.title', 'radio', Station::VIEW);
+        $register->menu('header', 'radio.menu.stations', 'radio', Station::VIEW);
         $register->home('radio.title', [StationController::class, 'home'], Station::VIEW, 'radio');
         new Boxes($app)->register($register);
         $register->css('radio.css', when: static fn(): bool => RadioPage::of($app)->shown);
