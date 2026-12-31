@@ -15,7 +15,7 @@ The package is in early development.
 - Listening in external players: M3U file and address to copy
 - Current title of stations on Shoutcast 2, Shoutcast 1 and Icecast 2 servers in the player; the number of listeners per station on request
 - History of the played titles and numbers of listeners per hour, kept for a set time
-- Current title and the last ten on the page of a station, updated without reloading, and a page with the history of the last days; both can be switched off per station
+- Current title and the last ten on the page of a station, updated without reloading, and a page with the history of the last days; the earlier titles and that page can be switched off per station
 - The radio as start page, its pages to assign boxes to, and the current listeners in the statistics box
 - User interface in English and German
 
