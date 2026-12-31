@@ -162,6 +162,8 @@ final class TonveilReaderTest extends TonveilTestCase
             $this->entry(2, 'Band', 'Two days ago', 2 * 86400),
             $this->entry(3, 'Station', 'Ad', 86400, type: 'ad'),
             $this->entry(4, 'Band', 'Now', 30),
+            // From before Tonveil had types.
+            $this->entry(5, 'Station', 'Old jingle', 40, source: 'insert', type: null),
         ]);
 
         $this->catchUp();

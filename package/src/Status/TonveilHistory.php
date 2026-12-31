@@ -42,6 +42,10 @@ final readonly class TonveilHistory
     {
         $history = new History($this->db);
         foreach (array_reverse($entries) as $entry) {
+            // Old entries of inserts may have no type, they can be jingles or ads.
+            if ($entry->source === 'insert' && $entry->mediaType === '') {
+                continue;
+            }
             // A DJ without a title is listed with their name or the one of the stream.
             if ($entry->source === 'dj' && in_array($entry->title, ['', $entry->djName, $station->streamName], true)) {
                 continue;
