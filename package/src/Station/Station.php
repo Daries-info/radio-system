@@ -116,6 +116,18 @@ final readonly class Station
         return array_filter($stored, static fn(string $address): bool => StreamAddress::error($address) === null);
     }
 
+    /**
+     * Addresses a browser can play. An HTTPS page refuses audio over HTTP.
+     *
+     * @return array<string, string>
+     */
+    public function playable(bool $secure): array
+    {
+        $addresses = $this->addresses();
+
+        return $secure ? array_filter($addresses, static fn(string $address): bool => stripos($address, 'https://') === 0) : $addresses;
+    }
+
     /** Address in the wanted quality, else the normal one. Null if neither can be used. */
     public function address(Quality $quality): ?string
     {
