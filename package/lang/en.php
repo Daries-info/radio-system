@@ -75,4 +75,10 @@ return [
     'setting.daries.radio-system.player.help' => 'A player at the bottom of every page. The player in a window of its own stays available on the page of a station.',
     'setting.daries.radio-system.player_open' => 'Player bar starts open',
     'setting.daries.radio-system.player_open.help' => 'Applies until a visitor has minimised or opened the bar.',
+    'radio.check.no_curl' => 'Titles and listeners of the stations cannot be fetched: the PHP extension curl is missing or too old.',
+    'radio.check.no_cron' => 'Without a cron job of the server, the history of the stations is only recorded while visitors are on the website.',
+    'task.daries.radio-system.status' => 'Fetch titles and listeners of the stations',
+    'task.daries.radio-system.cleanup' => 'Delete old history of the stations',
+    'setting.daries.radio-system.keep_history' => 'Days to keep the played titles',
+    'setting.daries.radio-system.keep_listeners' => 'Days to keep the numbers of listeners',
 ];

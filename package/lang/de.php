@@ -75,4 +75,10 @@ return [
     'setting.daries.radio-system.player.help' => 'Ein Player am unteren Rand jeder Seite. Der Player im eigenen Fenster bleibt auf der Senderseite verfügbar.',
     'setting.daries.radio-system.player_open' => 'Player-Leiste anfangs ausgeklappt',
     'setting.daries.radio-system.player_open.help' => 'Gilt, bis ein Besucher die Leiste selbst ein- oder ausgeklappt hat.',
+    'radio.check.no_curl' => 'Titel und Hörer der Sender lassen sich nicht abrufen: Die PHP-Erweiterung curl fehlt oder ist zu alt.',
+    'radio.check.no_cron' => 'Ohne Cronjob des Servers wird der Verlauf der Sender nur erfasst, während Besucher auf der Webseite sind.',
+    'task.daries.radio-system.status' => 'Titel und Hörer der Sender abrufen',
+    'task.daries.radio-system.cleanup' => 'Alten Verlauf der Sender löschen',
+    'setting.daries.radio-system.keep_history' => 'Tage, die der Titelverlauf bleibt',
+    'setting.daries.radio-system.keep_listeners' => 'Tage, die die Hörerzahlen bleiben',
 ];

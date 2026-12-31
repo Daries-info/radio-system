@@ -15,6 +15,7 @@ namespace Daries\Radio\Tests;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
+use Daries\Radio\Status\History;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -50,6 +51,10 @@ final class LanguageTest extends TestCase
             'log.radio.station.create',
             'log.radio.station.update',
             'log.radio.station.delete',
+            'task.daries.radio-system.status',
+            'task.daries.radio-system.cleanup',
+            \sprintf('setting.%s', History::KEEP_PLAYS),
+            \sprintf('setting.%s', History::KEEP_LISTENERS),
         ] as $key) {
             self::assertContains($key, $keys);
         }

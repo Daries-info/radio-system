@@ -17,6 +17,12 @@ use PDOException;
 
 final readonly class History
 {
+    /** Setting: days to keep the played titles. */
+    public const string KEEP_PLAYS = 'daries.radio-system.keep_history';
+
+    /** Setting: days to keep the numbers of listeners. */
+    public const string KEEP_LISTENERS = 'daries.radio-system.keep_listeners';
+
     public function __construct(private Connection $db) {}
 
     /** Id of the song, which is stored once whatever its spelling in upper and lower case. */
