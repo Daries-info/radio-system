@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Tonveil
+    url: https://github.com/Daries-info/Tonveil/issues
+    about: Problems with the radio server itself
+  - name: Forenkern
+    url: https://forenkern.de
+    about: Problems with the community software itself

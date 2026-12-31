@@ -1,0 +1,15 @@
+{
+  "id": "daries.radio-system",
+  "type": "plugin",
+  "version": "1.0.0-alpha.1",
+  "name": { "de": "Radio-System", "en": "Radio System" },
+  "description": {
+    "de": "Radio für Forenkern: Sender anzeigen und Tonveil verwalten.",
+    "en": "Radio for Forenkern: show stations and manage Tonveil."
+  },
+  "author": "Marco Daries",
+  "website": "https://daries.info",
+  "license": "Radio System License",
+  "namespace": "Daries\\Radio",
+  "requires": { "core": ">=1.0.16 <2.0.0", "php": ">=8.4.0" }
+}

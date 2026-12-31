@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a new feature or a change of behaviour
+labels: ["Feature", "Needs Triage"]
+body:
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+      description: What the Radio System does today, or what is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What you want to do and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How it could work, if you have an idea.

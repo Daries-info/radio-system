@@ -1,0 +1,27 @@
+{
+    "name": "daries/radio-system",
+    "description": "Development tools of the radio system package.",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.4"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Daries\\Radio\\": "package/src/",
+            "Daries\\Radio\\Tests\\": "tests/php/"
+        }
+    },
+    "config": {
+        "platform": { "php": "8.4.0" },
+        "sort-packages": true
+    },
+    "scripts": {
+        "analyse": "phpstan analyse",
+        "test": "phpunit"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^12.5"
+    }
+}
