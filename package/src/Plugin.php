@@ -20,6 +20,7 @@ use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Forenkern\App;
 use Forenkern\Package\Registrar;
+use Forenkern\Settings\Setting;
 use Forenkern\View\Html;
 use Forenkern\User\Permission;
 use Forenkern\User\User;
@@ -73,6 +74,8 @@ final class Plugin implements \Forenkern\Package\Plugin
     private function player(Registrar $register, App $app): void
     {
         $bar = new PlayerBar($app);
+        $register->setting(new Setting(PlayerBar::ENABLED, 'radio', 'bool', true));
+        $register->setting(new Setting(PlayerBar::OPEN, 'radio', 'bool', true));
         $register->get('radio/player', [PlayerController::class, 'show']);
         $register->hook('page.footer', static fn(): Html => new Html($bar->html()));
         $register->css('bar.css', when: $bar->shown(...));

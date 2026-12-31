@@ -70,4 +70,9 @@ return [
     'radio.player.window' => 'In eigenem Fenster weiterhören',
     'radio.player.minimize' => 'Player einklappen',
     'radio.player.expand' => 'Player anzeigen',
+    'settings.group.radio' => 'Radio',
+    'setting.daries.radio-system.player' => 'Player-Leiste anzeigen',
+    'setting.daries.radio-system.player.help' => 'Ein Player am unteren Rand jeder Seite. Der Player im eigenen Fenster bleibt auf der Senderseite verfügbar.',
+    'setting.daries.radio-system.player_open' => 'Player-Leiste anfangs ausgeklappt',
+    'setting.daries.radio-system.player_open.help' => 'Gilt, bis ein Besucher die Leiste selbst ein- oder ausgeklappt hat.',
 ];

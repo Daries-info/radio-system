@@ -70,4 +70,9 @@ return [
     'radio.player.window' => 'Continue in a window of its own',
     'radio.player.minimize' => 'Minimise player',
     'radio.player.expand' => 'Show player',
+    'settings.group.radio' => 'Radio',
+    'setting.daries.radio-system.player' => 'Show the player bar',
+    'setting.daries.radio-system.player.help' => 'A player at the bottom of every page. The player in a window of its own stays available on the page of a station.',
+    'setting.daries.radio-system.player_open' => 'Player bar starts open',
+    'setting.daries.radio-system.player_open.help' => 'Applies until a visitor has minimised or opened the bar.',
 ];

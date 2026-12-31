@@ -21,6 +21,12 @@ use function Forenkern\t;
 /** Decides once per request: the footer and the assets have to agree. */
 final class PlayerBar
 {
+    /** Setting which switches the bar on. */
+    public const string ENABLED = 'daries.radio-system.player';
+
+    /** Setting: whether the bar starts open for a new visitor. */
+    public const string OPEN = 'daries.radio-system.player_open';
+
     private ?string $html = null;
 
     public function __construct(private readonly App $app) {}
@@ -40,6 +46,9 @@ final class PlayerBar
     {
         // An error must not take down every page: Forenkern does not catch it for assets.
         try {
+            if (!$this->app->settings->get(self::ENABLED)) {
+                return '';
+            }
             // A closed community, maintenance and the preview of a style get no bar.
             if ($this->app->gate->closed() || $this->app->maintenance->closed() || $this->app->styles->previewing) {
                 return '';
@@ -51,10 +60,11 @@ final class PlayerBar
 
             // Hidden until the script knows whether the visitor has minimised it.
             return \sprintf(
-                '<iframe class="rs-bar" src="%s" title="%s" data-base="%s" allow="autoplay" hidden></iframe>',
+                '<iframe class="rs-bar" src="%s" title="%s" data-base="%s" data-open="%d" allow="autoplay" hidden></iframe>',
                 e($this->app->url('radio/player', ['v' => new PlayerVersion($this->app)->of($stations)])),
                 e(t('radio.player.title')),
                 e($this->app->request->base),
+                $this->app->settings->get(self::OPEN),
             );
         } catch (Throwable $e) {
             $this->app->logger->exception($e, $this->app->request);

@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Tests;
 
+use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use PHPUnit\Framework\TestCase;
@@ -43,6 +44,9 @@ final class LanguageTest extends TestCase
             'perm.daries.radio-system.view',
             'perm.daries.radio-system.stations',
             'permcat.radio',
+            'settings.group.radio',
+            \sprintf('setting.%s', PlayerBar::ENABLED),
+            \sprintf('setting.%s', PlayerBar::OPEN),
             'log.radio.station.create',
             'log.radio.station.update',
             'log.radio.station.delete',
