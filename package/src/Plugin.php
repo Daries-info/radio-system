@@ -17,6 +17,7 @@ use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
@@ -59,6 +60,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->get('radio/now/{id}/recent', [NowController::class, 'recent']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
+        $register->home('radio.title', [StationController::class, 'home'], Station::VIEW, 'radio');
+        new Boxes($app)->register($register);
         $register->css('radio.css', when: static fn(): bool => RadioPage::of($app)->shown);
 
         $register->place('~^radio$~', static fn(string $_, User $viewer): ?array => $viewer->can(Station::VIEW)

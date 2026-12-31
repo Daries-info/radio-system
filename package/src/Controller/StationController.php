@@ -36,13 +36,19 @@ final class StationController extends Controller
             return $this->app->user->isGuest ? $this->login('radio') : throw new HttpException(404);
         }
         $stations = $this->stations->visibleTo($this->app->user);
-        if (count($stations) === 1) {
-            return $this->redirect($stations[0]->path());
-        }
 
-        RadioPage::of($this->app)->show();
+        return count($stations) === 1 ? $this->redirect($stations[0]->path()) : $this->overview($stations);
+    }
 
-        return $this->view('daries.radio-system::stations', ['stations' => $stations]);
+    /**
+     * The radio as start page. Forenkern checks the right before. A single station is shown
+     * at once, a redirect would leave the start page.
+     */
+    public function home(): Response
+    {
+        $stations = $this->stations->visibleTo($this->app->user);
+
+        return count($stations) === 1 ? $this->station($stations[0]) : $this->overview($stations);
     }
 
     public function show(string $slug): Response
@@ -56,6 +62,20 @@ final class StationController extends Controller
         if (\sprintf('radio/station/%s', $slug) !== $station->path()) {
             return $this->redirect($station->path());
         }
+
+        return $this->station($station);
+    }
+
+    /** @param list<Station> $stations */
+    private function overview(array $stations): Response
+    {
+        RadioPage::of($this->app)->show();
+
+        return $this->view('daries.radio-system::stations', ['stations' => $stations]);
+    }
+
+    private function station(Station $station): Response
+    {
         $user = $this->app->user;
         $visible = $station->visibleTo($user);
         $playable = $station->playable($this->request->secure) !== [];

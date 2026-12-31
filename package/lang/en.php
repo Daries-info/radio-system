@@ -60,6 +60,8 @@ return [
     'radio.today' => 'Today, {date}',
     'radio.yesterday' => 'Yesterday, {date}',
     'radio.place.history' => 'At the title history',
+    'radio.spot.overview' => 'Overview of the stations',
+    'radio.stat.listeners' => 'Radio listeners now',
     'radio.listen' => 'Listen in your player',
     'radio.no_address' => 'This station has no usable stream address.',
     'radio.quality.normal' => 'Normal quality',

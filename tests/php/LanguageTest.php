@@ -60,6 +60,7 @@ final class LanguageTest extends TestCase
             \sprintf('setting.%s', PlayerBar::ENABLED),
             \sprintf('setting.%s', PlayerBar::OPEN),
             \sprintf('setting.%s', PlayerBar::POLL),
+            'radio.stat.listeners',
             'log.radio.station.create',
             'log.radio.station.update',
             'log.radio.station.delete',
