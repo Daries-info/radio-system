@@ -47,13 +47,15 @@ final class StationController extends Controller
 
     public function index(): Response
     {
-        $grid = new Grid($this->app, self::PATH, '{radio_stations} s', 's.*')
+        $from = '{radio_stations} s LEFT JOIN {radio_servers} v ON v.id = s.server_id';
+        $grid = new Grid($this->app, self::PATH, $from, 's.*, v.name AS server')
             ->column('sort', 'radio.admin.sort', 's.sort')
             ->column('title', 'radio.admin.name', 's.title', fn(array $row): Html => new Html(\sprintf(
                 '<a href="%s">%s</a>',
                 e($this->app->url(\sprintf('%s/%d', self::PATH, $row['id']))),
                 e($row['title']),
             )))
+            ->column('source', 'radio.admin.origin', 's.source', static fn(array $row): Html => self::origin($row))
             ->column('audience', 'audience.title', render: fn(array $row): string => $this->audienceLabel((string)$row['audience']))
             ->column('active', 'radio.admin.state', 's.active', static fn(array $row): Html => new Html(\sprintf(
                 '<span class="tag tag-%s">%s</span>',
@@ -79,6 +81,21 @@ final class StationController extends Controller
             ->load($this->request);
 
         return $this->view('daries.radio-system::admin/stations', ['grid' => $grid]);
+    }
+
+    /**
+     * Where the station comes from: a stream of Tonveil is marked, with the name of its server.
+     *
+     * @param array<string, mixed> $row
+     */
+    private static function origin(array $row): Html
+    {
+        // Shorter than in the form, the column is narrow.
+        $label = e(t($row['source'] === SourceType::Url->value ? 'radio.admin.origin_url' : \sprintf('radio.source.%s', $row['source'])));
+
+        return new Html($row['source'] === SourceType::Tonveil->value
+            ? \sprintf('<span class="tag">%s</span> %s', $label, e((string)$row['server']))
+            : $label);
     }
 
     public function create(): Response

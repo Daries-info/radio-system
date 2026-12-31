@@ -163,7 +163,8 @@ final class Plugin implements \Forenkern\Package\Plugin
     private function administration(Registrar $register, App $app): void
     {
         $manage = Station::MANAGE;
-        $register->adminMenu('content', 'radio/stations', 'radio.stations', 'music', $manage);
+        // An area of its own. Not through the registrar: that puts the heading "Packages" above the entries.
+        $app->adminMenu->add('radio', 'admin/radio/stations', 'radio.stations', 'music', $manage);
         $register->adminGet('radio/stations', [AdminStationController::class, 'index'], $manage);
         $register->adminGet('radio/stations/new', [AdminStationController::class, 'create'], $manage);
         $register->adminPost('radio/stations/new', [AdminStationController::class, 'store'], $manage);
@@ -196,7 +197,7 @@ final class Plugin implements \Forenkern\Package\Plugin
 
             return $names === [] ? null : ['text' => t('radio.check.servers', ['names' => implode(', ', $names)]), 'path' => 'admin/radio/servers'];
         });
-        $register->adminMenu('content', 'radio/servers', 'radio.servers', 'cpu', $manage);
+        $app->adminMenu->add('radio', 'admin/radio/servers', 'radio.servers', 'cpu', $manage);
         $register->adminGet('radio/servers', [ServerController::class, 'index'], $manage);
         $register->adminGet('radio/servers/new', [ServerController::class, 'create'], $manage);
         $register->adminPost('radio/servers/new', [ServerController::class, 'store'], $manage);
