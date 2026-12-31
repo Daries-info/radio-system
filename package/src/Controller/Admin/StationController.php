@@ -150,6 +150,8 @@ final class StationController extends Controller
             'status_url' => $server,
             'status_streams' => implode(',', $streams ?? []),
             'show_listeners' => (int)$form->get('show_listeners'),
+            'show_history' => (int)$form->get('show_history'),
+            'history_days' => (int)$form->get('history_days'),
             'audience' => $audience,
             'sort' => (int)$form->get('sort'),
             'active' => (int)$form->get('active'),
@@ -183,7 +185,9 @@ final class StationController extends Controller
             ->add('source', 'select', t('radio.admin.source'), ($station->source ?? SourceType::Url)->value, ['options' => $sources, 'help' => t('radio.admin.source_help')])
             ->add('status_url', 'text', t('radio.admin.status_url'), $station->statusUrl ?? '', ['help' => t('radio.admin.status_url_help')] + $address)
             ->add('status_streams', 'text', t('radio.admin.status_streams'), $station->statusStreams ?? '', ['max' => 250, 'help' => t('radio.admin.status_streams_help')])
-            ->add('show_listeners', 'bool', t('radio.admin.show_listeners'), $station->showListeners ?? false);
+            ->add('show_listeners', 'bool', t('radio.admin.show_listeners'), $station->showListeners ?? false)
+            ->add('show_history', 'bool', t('radio.admin.show_history'), $station->showHistory ?? true, ['help' => t('radio.admin.show_history_help')])
+            ->add('history_days', 'int', t('radio.admin.history_days'), $station->historyDays ?? 1, ['required' => true, 'min' => 1, 'max' => 3650, 'help' => t('radio.admin.history_days_help')]);
 
         return Audience::fields($this->app, $form, $station->audience ?? 'all')
             ->add('sort', 'int', t('radio.admin.sort'), $station->sort ?? $this->stations->nextSort(), ['required' => true, 'min' => 0, 'max' => 999999, 'help' => t('radio.admin.sort_help')])
