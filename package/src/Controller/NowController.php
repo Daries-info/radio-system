@@ -14,6 +14,7 @@ namespace Daries\Radio\Controller;
 
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Status\NowPayload;
 use Daries\Radio\Status\StatusRefresher;
 use Daries\Radio\Status\StatusStore;
 use Forenkern\Controller\Controller;
@@ -21,7 +22,7 @@ use Forenkern\Http\Response;
 
 final class NowController extends Controller
 {
-    /** JSON with the current title. It never holds the next title or an address of the server. */
+    /** JSON with the current title. */
     public function show(int $id): Response
     {
         $stations = new Stations($this->app->db);
@@ -35,12 +36,7 @@ final class NowController extends Controller
             new StatusRefresher($stations, $store, new StatusHttp())->refresh([$station->id], time());
         }
         $status = $store->read($station->id, time());
-        $data = ['online' => $status->online, 'artist' => $status->artist, 'title' => $status->title];
-        if ($station->showListeners) {
-            $data['listeners'] = $status->listeners;
-        }
-
-        return $this->answer($data);
+        return $this->answer(NowPayload::now($station, $status));
     }
 
     /** @param array<string, mixed> $data */

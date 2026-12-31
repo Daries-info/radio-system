@@ -44,6 +44,8 @@ final readonly class Station
         public string $statusUrl = '',
         public string $statusStreams = '',
         public bool $showListeners = false,
+        public bool $showHistory = true,
+        public int $historyDays = 1,
     ) {}
 
     /**
@@ -72,7 +74,15 @@ final readonly class Station
             (string)($row['status_url'] ?? ''),
             (string)($row['status_streams'] ?? ''),
             (bool)($row['show_listeners'] ?? false),
+            (bool)($row['show_history'] ?? true),
+            max(1, (int)($row['history_days'] ?? 1)),
         );
+    }
+
+    /** Whether the played titles are shown. Only a server which tells them leaves any. */
+    public function hasHistory(): bool
+    {
+        return $this->showHistory && $this->source->hasStatus();
     }
 
     /** Empty if the name has no letters or digits which fit into an address. */

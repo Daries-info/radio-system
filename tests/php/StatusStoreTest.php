@@ -18,6 +18,7 @@ use Daries\Radio\Source\StatusFetcher;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Status\History;
+use Daries\Radio\Status\Play;
 use Daries\Radio\Status\StatusRefresher;
 use Daries\Radio\Status\StatusStore;
 use Forenkern\Database\Connection;
@@ -131,6 +132,31 @@ final class StatusStoreTest extends TestCase
         self::assertSame(1, $this->db->count('SELECT COUNT(*) FROM {radio_listeners}'));
     }
 
+    public function testReadsThePlayedTitlesNewestFirst(): void
+    {
+        $history = new History($this->db);
+        foreach (['One', 'Two', 'Three'] as $number => $title) {
+            $history->play($this->station, $history->song('Artist', $title, self::NOW), self::NOW + $number * 100);
+        }
+
+        self::assertSame(['Artist - Three', 'Artist - Two'], $this->songs($history->recent($this->station, 2)));
+        // The start counts, the end does not.
+        self::assertSame(['Artist - Two', 'Artist - One'], $this->songs($history->between($this->station, self::NOW, self::NOW + 200)));
+        self::assertSame([], $history->recent($this->station + 1, 2));
+    }
+
+    public function testTheRunningTitleIsNoEarlierOne(): void
+    {
+        $history = new History($this->db);
+        $history->play($this->station, $history->song('', 'Before', self::NOW), self::NOW - 100);
+        $this->store->succeeded($this->station, (string)$this->store->reserve($this->station, self::NOW), new NowPlaying(true, '', 'Running'), self::NOW);
+        $plays = $history->recent($this->station, 2);
+
+        self::assertSame(['Before'], $this->songs(History::earlier($plays, $this->store->read($this->station, self::NOW), 1)));
+        // Without news nothing is running, so the last title has been played.
+        self::assertSame(['Running'], $this->songs(History::earlier($plays, $this->store->read($this->station, self::NOW + 300), 1)));
+    }
+
     public function testDeletingAStationRemovesItsData(): void
     {
         $this->store->succeeded($this->station, (string)$this->store->reserve($this->station, self::NOW), new NowPlaying(true, '', 'Song', 1), self::NOW);
@@ -192,6 +218,15 @@ final class StatusStoreTest extends TestCase
         foreach (['127.0.0.1', '10.0.0.1', '::1', '93.184.216.34', '2001:db8::1'] as $ip) {
             self::assertFalse(StatusHttp::isLinkLocal($ip), $ip);
         }
+    }
+
+    /**
+     * @param list<Play> $plays
+     * @return list<string>
+     */
+    private function songs(array $plays): array
+    {
+        return array_map(static fn(Play $play): string => $play->song(), $plays);
     }
 
     private function add(string $address): int
