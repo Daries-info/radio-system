@@ -2,7 +2,18 @@
 
 A radio system as a package for [Forenkern](https://forenkern.de). [Tonveil](https://github.com/Daries-info/Tonveil) is the radio server it manages; stations of other radio servers can only be shown.
 
-The package is in early development and has no features yet.
+The package is in early development.
+
+## Features
+
+- Stations with name, description, colour and order, managed in the admin panel under Content
+- A stream address per station, with optional addresses for saving data and for high quality
+- Visibility per station (everyone, members, guests or selected groups), in addition to the right to see radio stations
+- Overview at `radio` and a page per station; with a single visible station `radio` leads straight to it
+- Listening in external players: M3U file and address to copy
+- User interface in English and German
+
+The visibility protects the pages of a station only: whoever knows the stream address can always listen. There is no player on the website yet.
 
 ## Requirements
 
@@ -19,7 +30,10 @@ bin/prepare-forenkern.sh /path/to/forenkern   # once per Forenkern version
 npm run build                                 # dist/forenkern.daries.radio-system.zip
 bin/check.sh                                  # everything, before a pull request
 php8.4 bin/install.php /path/to/test/site     # install or update in a test installation
+php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations
 ```
+
+Installing and updating adds the demo stations by itself. Deleted demo stations come back, existing ones stay as they are. Their stream addresses are made up (`*.example.org`) and play nothing.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 

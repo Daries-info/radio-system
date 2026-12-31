@@ -12,6 +12,8 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Tests;
 
+use Daries\Radio\Station\AddressError;
+use Daries\Radio\Station\Quality;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -19,6 +21,34 @@ final class LanguageTest extends TestCase
     public function testGermanAndEnglishHaveTheSameKeys(): void
     {
         self::assertSame($this->keys('en'), $this->keys('de'));
+    }
+
+    /** Keys which are built at runtime and which the package checker therefore does not see. */
+    public function testDynamicKeysExist(): void
+    {
+        $keys = $this->keys('en');
+        foreach (AddressError::cases() as $error) {
+            self::assertContains($error->value, $keys);
+        }
+        foreach (Quality::cases() as $quality) {
+            self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
+        }
+    }
+
+    /** The package checker does not see all texts which Forenkern expects. */
+    public function testTextsForRightsAndLogExist(): void
+    {
+        $keys = $this->keys('en');
+        foreach ([
+            'perm.daries.radio-system.view',
+            'perm.daries.radio-system.stations',
+            'permcat.radio',
+            'log.radio.station.create',
+            'log.radio.station.update',
+            'log.radio.station.delete',
+        ] as $key) {
+            self::assertContains($key, $keys);
+        }
     }
 
     /** @return list<string> */

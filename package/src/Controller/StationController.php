@@ -1,0 +1,98 @@
+<?php
+
+/**
+ * Stations on the website.
+ *
+ * @author Marco Daries
+ * @copyright 2018-2026 Daries.info
+ * @license Radio System License, see LICENSE.md
+ */
+
+declare(strict_types=1);
+
+namespace Daries\Radio\Controller;
+
+use Daries\Radio\Station\Playlist;
+use Daries\Radio\Station\Quality;
+use Daries\Radio\Station\Station;
+use Daries\Radio\Station\Stations;
+use Forenkern\Controller\Controller;
+use Forenkern\Http\HttpException;
+use Forenkern\Http\Response;
+
+/** Overview, page of a station and its playlist file. */
+final class StationController extends Controller
+{
+    private Stations $stations { get => new Stations($this->app->db); }
+
+    public function index(): Response
+    {
+        if (!$this->app->user->can(Station::VIEW)) {
+            return $this->app->user->isGuest ? $this->login('radio') : throw new HttpException(404);
+        }
+        $stations = $this->stations->visibleTo($this->app->user);
+        if (count($stations) === 1) {
+            return $this->redirect($stations[0]->path());
+        }
+
+        return $this->view('daries.radio-system::stations', ['stations' => $stations]);
+    }
+
+    public function show(string $slug): Response
+    {
+        preg_match('/^(\d{1,18})(?:-|\z)/', $slug, $parts);
+        // Access comes first: redirecting an old address would give away the name of a hidden station.
+        $station = $this->open((int)($parts[1] ?? 0));
+        if ($station instanceof Response) {
+            return $station;
+        }
+        if (\sprintf('radio/station/%s', $slug) !== $station->path()) {
+            return $this->redirect($station->path());
+        }
+        $user = $this->app->user;
+
+        return $this->view('daries.radio-system::station', [
+            'station' => $station,
+            'preview' => !$station->visibleTo($user),
+            // With one visible station the overview leads straight back.
+            'overview' => $user->can(Station::VIEW) && count($this->stations->visibleTo($user)) !== 1,
+        ]);
+    }
+
+    /** M3U file for external players. An unknown or missing quality gives the normal one. */
+    public function listen(int $id): Response
+    {
+        $station = $this->open($id);
+        if ($station instanceof Response) {
+            return $station;
+        }
+        $address = $station->address(Quality::tryFrom($this->request->query('quality')) ?? Quality::Normal)
+            ?? throw new HttpException(404);
+        $slug = $station->slug();
+
+        return new Response(Playlist::m3u($station->title, $address), 200, [
+            'Content-Type' => Playlist::TYPE,
+            'Content-Disposition' => \sprintf('attachment; filename="%s.m3u"', $slug === '' ? 'radio' : $slug),
+        ]);
+    }
+
+    /** The station, or the way to the login for a guest who may get access there. */
+    private function open(int $id): Station|Response
+    {
+        $station = $this->found($this->stations->find($id));
+        $user = $this->app->user;
+        if ($station->visibleTo($user) || $user->can(Station::MANAGE)) {
+            return $station;
+        }
+
+        // The target carries the number only, not the name of the station.
+        return $user->isGuest && $station->openToMembers()
+            ? $this->login(\sprintf('radio/station/%d', $station->id))
+            : throw new HttpException(404);
+    }
+
+    private function login(string $target): Response
+    {
+        return Response::redirect($this->app->url('login', ['to' => $target]));
+    }
+}

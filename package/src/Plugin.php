@@ -12,10 +12,72 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\StationController as AdminStationController;
+use Daries\Radio\Controller\StationController;
+use Daries\Radio\Station\Station;
+use Daries\Radio\Station\Stations;
+use Forenkern\App;
 use Forenkern\Package\Registrar;
+use Forenkern\User\Permission;
+use Forenkern\User\User;
+
+use function Forenkern\t;
 
 final class Plugin implements \Forenkern\Package\Plugin
 {
     /** Runs on every request: register only, no database queries. */
-    public function boot(Registrar $register): void {}
+    public function boot(Registrar $register): void
+    {
+        $register->permission(new Permission('daries.radio-system.view', 'radio', guests: true, members: true));
+        $register->permission(new Permission('daries.radio-system.stations', 'admin'));
+
+        $this->website($register, $register->app);
+        $this->administration($register, $register->app);
+    }
+
+    private function website(Registrar $register, App $app): void
+    {
+        // No right on the routes: the controller answers members without access with "not found".
+        $register->get('radio', [StationController::class, 'index']);
+        $register->get('radio/station/{slug}', [StationController::class, 'show']);
+        $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
+        $register->menu('header', 'radio.title', 'radio', Station::VIEW);
+        $register->css('radio.css', when: static fn(): bool => $app->request->path === 'radio' || str_starts_with($app->request->path, 'radio/'));
+
+        $register->place('~^radio$~', static fn(string $_, User $viewer): ?array => $viewer->can(Station::VIEW)
+            ? ['text' => t('radio.place.index'), 'path' => 'radio']
+            : null);
+        $register->place('~^radio/station/(\d{1,18})(?:-[a-z0-9-]*)?$~', static function (string $id, User $viewer) use ($app): ?array {
+            $station = new Stations($app->db)->find((int)$id);
+
+            return $station !== null && $station->visibleTo($viewer)
+                ? ['text' => t('radio.place.station'), 'title' => $station->title, 'path' => $station->path()]
+                : null;
+        });
+        $register->sitemap(static function () use ($app): iterable {
+            $stations = new Stations($app->db)->visibleTo(User::guest($app));
+            // With a single station the overview only redirects.
+            if (count($stations) > 1) {
+                yield ['radio', 0];
+            }
+            foreach ($stations as $station) {
+                yield [$station->path(), $station->updatedAt];
+            }
+        });
+    }
+
+    private function administration(Registrar $register, App $app): void
+    {
+        $manage = Station::MANAGE;
+        $register->adminMenu('content', 'radio/stations', 'radio.stations', 'music', $manage);
+        $register->adminGet('radio/stations', [AdminStationController::class, 'index'], $manage);
+        $register->adminGet('radio/stations/new', [AdminStationController::class, 'create'], $manage);
+        $register->adminPost('radio/stations/new', [AdminStationController::class, 'store'], $manage);
+        $register->adminGet('radio/stations/{id}', [AdminStationController::class, 'edit'], $manage);
+        $register->adminPost('radio/stations/{id}', [AdminStationController::class, 'update'], $manage);
+        $register->adminPost('radio/stations/{id}/delete', [AdminStationController::class, 'delete'], $manage);
+        $register->check(static fn(): ?array => $app->user->can($manage) && new Stations($app->db)->activeCount() === 0
+            ? ['text' => t('radio.check.no_station'), 'path' => 'admin/radio/stations']
+            : null);
+    }
 }
