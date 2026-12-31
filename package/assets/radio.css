@@ -95,22 +95,26 @@
 
 .rs-plays {
   display: grid;
-  gap: 0.5rem;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.5rem 0.875rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .rs-plays li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.875rem;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
 }
 
 .rs-time {
-  flex: none;
-  min-width: 3.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+.rs-played {
+  overflow-wrap: anywhere;
 }
 
 .rs-more {
