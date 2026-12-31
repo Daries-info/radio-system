@@ -30,9 +30,10 @@ enum SourceType: string
     public function source(): ?StationSource
     {
         return match ($this) {
+            self::Url => null,
             self::Shoutcast2 => new Shoutcast2Source(),
             self::Shoutcast1 => new Shoutcast1Source(),
-            default => null,
+            self::Icecast => new IcecastSource(),
         };
     }
 }
