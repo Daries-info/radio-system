@@ -79,8 +79,11 @@ final class DemoServers
             $check->run($server, time());
         }
         $server = $servers->find($id);
-        $pending = $server === null ? false : openssl_x509_fingerprint($server->pendingCertificate, 'sha256');
-        if ($server !== null && $pending !== false) {
+        if ($server === null || $server->pendingCertificate === '') {
+            return;
+        }
+        $pending = openssl_x509_fingerprint($server->pendingCertificate, 'sha256');
+        if ($pending !== false) {
             $check->confirm($server, $pending, time());
         }
     }
