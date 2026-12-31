@@ -8,9 +8,11 @@
             <a class="back" href="{{ url($base) }}">{{ icon('arrow-left', 16) }}{{ t('radio.streams') }}</a>
             <h1>{{ $stream === null ? t('radio.stream.new') : $stream->name }}</h1>
         </div>
-        @if($stream !== null && $mayAdopt)
+        @if($stream !== null)
             <div class="row">
-                @if($station === null)
+                <a class="btn" href="{{ url(sprintf('%s/%s/history', $base, $stream->id)) }}">{{ icon('download') }}{{ t('radio.stream.export') }}</a>
+                @if(!$mayAdopt)
+                @elseif($station === null)
                     <form method="post" action="{{ url(sprintf('%s/%s/adopt', $base, $stream->id)) }}">
                         {{ csrf() }}
                         <button class="btn btn-main">{{ icon('plus') }}{{ t('radio.stream.adopt') }}</button>

@@ -16,6 +16,8 @@ use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Tonveil\Clients;
+use Daries\Radio\Tonveil\HistoryApi;
+use Daries\Radio\Tonveil\HistoryExport;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
@@ -26,11 +28,14 @@ use Daries\Radio\Tonveil\StreamStatus;
 use Daries\Radio\Tonveil\TonveilError;
 use Daries\Radio\Tonveil\TonveilException;
 use Daries\Radio\Tonveil\Transport;
+use DateTimeImmutable;
 use DateTimeZone;
+use Exception;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
 use Forenkern\View\Form;
+use RuntimeException;
 
 use function Forenkern\t;
 
@@ -38,6 +43,9 @@ use function Forenkern\t;
 final class StreamController extends Controller
 {
     private const string SERVERS = 'admin/radio/servers';
+
+    /** Longest period of one export. */
+    private const int EXPORT_DAYS = 366;
 
     /** Errors of Tonveil with a text of their own. */
     private const array CODES = ['conflict', 'port_in_use', 'port_range_exhausted', 'validation_failed', 'not_found'];
@@ -192,6 +200,78 @@ final class StreamController extends Controller
         return $this->redirect($this->path($server), t('deleted'));
     }
 
+    public function history(int $id, string $sid): Response
+    {
+        $server = $this->server($id);
+        if ($server instanceof Response) {
+            return $server;
+        }
+        try {
+            $stream = $this->api($server)->find($sid);
+        } catch (TonveilException $e) {
+            return $this->redirect($this->path($server), $this->message($server, $e), 'error');
+        }
+
+        return $this->exportPage($server, $stream, $this->range($stream));
+    }
+
+    public function export(int $id, string $sid): Response
+    {
+        $server = $this->server($id);
+        if ($server instanceof Response) {
+            return $server;
+        }
+        try {
+            $stream = $this->api($server)->find($sid);
+        } catch (TonveilException $e) {
+            return $this->redirect($this->path($server), $this->message($server, $e), 'error');
+        }
+        $form = $this->range($stream)->read($this->request);
+        if (!$form->valid) {
+            return $this->exportPage($server, $stream, $form, 422);
+        }
+        $zone = $this->zone($stream);
+        $from = new DateTimeImmutable((string)$form->get('from'), $zone);
+        $last = new DateTimeImmutable((string)$form->get('to'), $zone);
+        if ($last < $from || $from->diff($last)->days >= self::EXPORT_DAYS) {
+            $form->error('to', t($last < $from ? 'radio.stream.export.order' : 'radio.stream.export.range', ['n' => self::EXPORT_DAYS]));
+
+            return $this->exportPage($server, $stream, $form, 422);
+        }
+        if (!$this->app->throttle->allow('daries.radio-system.export', 10, 600)) {
+            return $this->exportPage($server, $stream, $form, 429, t('radio.stream.export.slow'));
+        }
+        @set_time_limit(300);
+        $path = \sprintf('%s/storage/tmp/%s', $this->app->root, bin2hex(random_bytes(16)));
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0775, true);
+        }
+        // The file names DJs, it must not stay if the request is aborted.
+        register_shutdown_function(static fn(): bool => is_file($path) && unlink($path));
+        $file = fopen($path, 'x') ?: throw new RuntimeException('The export cannot be written.');
+        try {
+            new HistoryExport(new HistoryApi($this->clients->for($server)))->write(
+                $file,
+                $stream->id,
+                $from,
+                // The last day is part of the export.
+                $last->modify('+1 day'),
+                array_map(
+                    static fn(string $column): string => t(\sprintf('radio.stream.export.column.%s', $column)),
+                    ['start', 'duration', 'artist', 'title', 'source', 'type', 'dj'],
+                ),
+                $this->names(),
+            );
+        } catch (TonveilException $e) {
+            return $this->exportPage($server, $stream, $form, 502, $this->message($server, $e));
+        } finally {
+            fclose($file);
+        }
+        $this->app->adminLog->add('radio.stream.export', $stream->name);
+
+        return Response::download($path, \sprintf('%s_%s_%s.csv', $stream->name, $from->format('Y-m-d'), $last->format('Y-m-d')), 'text/csv; charset=utf-8');
+    }
+
     public function adopt(int $id, string $sid): Response
     {
         $server = $this->server($id);
@@ -214,6 +294,48 @@ final class StreamController extends Controller
         }
 
         return $this->redirect(\sprintf('admin/radio/stations/%d', $station->id));
+    }
+
+    private function range(Stream $stream): Form
+    {
+        $today = new DateTimeImmutable('now', $this->zone($stream));
+
+        return new Form()
+            ->add('from', 'date', t('radio.stream.export.from'), $today->format('Y-m-01'), ['required' => true])
+            ->add('to', 'date', t('radio.stream.export.to'), $today->format('Y-m-d'), ['required' => true]);
+    }
+
+    private function zone(Stream $stream): DateTimeZone
+    {
+        try {
+            return new DateTimeZone($stream->timezone);
+        } catch (Exception) {
+            // Tonveil may know a zone which PHP does not.
+            return new DateTimeZone('UTC');
+        }
+    }
+
+    /** @return array<string, string> */
+    private function names(): array
+    {
+        $names = [];
+        foreach (['source' => ['autodj', 'dj', 'insert'], 'type' => ['music', 'jingle', 'ad', 'other']] as $kind => $values) {
+            foreach ($values as $value) {
+                $names[$value] = t(\sprintf('radio.stream.export.%s.%s', $kind, $value));
+            }
+        }
+
+        return $names;
+    }
+
+    private function exportPage(Server $server, Stream $stream, Form $form, int $status = 200, ?string $problem = null): Response
+    {
+        return $this->view('daries.radio-system::admin/history-export', [
+            'server' => $server,
+            'stream' => $stream,
+            'form' => $form,
+            'problem' => $problem,
+        ], $status);
     }
 
     /** @param 'start'|'stop'|'restart' $action */

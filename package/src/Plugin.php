@@ -217,6 +217,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->adminPost(\sprintf('%s/new', $path), [StreamController::class, 'store'], $manage);
         $register->adminGet(\sprintf('%s/{sid}', $path), [StreamController::class, 'edit'], $manage);
         $register->adminPost(\sprintf('%s/{sid}', $path), [StreamController::class, 'update'], $manage);
+        $register->adminGet(\sprintf('%s/{sid}/history', $path), [StreamController::class, 'history'], $manage);
+        $register->adminPost(\sprintf('%s/{sid}/history', $path), [StreamController::class, 'export'], $manage);
         foreach (['start', 'stop', 'restart', 'delete', 'adopt'] as $action) {
             $register->adminPost(\sprintf('%s/{sid}/%s', $path, $action), [StreamController::class, $action], $manage);
         }
