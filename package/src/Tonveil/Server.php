@@ -106,6 +106,30 @@ final readonly class Server
         return $this->state() === 'connected';
     }
 
+    /**
+     * Whether a request with the key can be sent now. Also after a short outage: the stored
+     * state is only checked every few minutes. Never after a refused key, or without a
+     * confirmed certificate.
+     */
+    public function mayBeAsked(int $now): bool
+    {
+        if ($this->trust === Trust::None || $this->pendingCertificate !== '') {
+            return false;
+        }
+
+        return match ($this->error) {
+            null, TonveilError::Unreachable, TonveilError::Unavailable, TonveilError::Answer,
+            TonveilError::Refused, TonveilError::Forbidden => true,
+            TonveilError::RateLimited => $this->nextCheckAt <= $now,
+            default => false,
+        };
+    }
+
+    public function has(string $permission): bool
+    {
+        return in_array($permission, $this->permissions, true);
+    }
+
     /** Whether someone has to look at it. A short outage is no reason yet. */
     public function needsAttention(): bool
     {

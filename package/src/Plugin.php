@@ -14,6 +14,7 @@ namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
+use Daries\Radio\Controller\Admin\StreamController;
 use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
@@ -185,5 +186,20 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->adminPost('radio/servers/{id}/check', [ServerController::class, 'check'], $manage);
         $register->adminPost('radio/servers/{id}/trust', [ServerController::class, 'trust'], $manage);
         $register->adminPost('radio/servers/{id}/delete', [ServerController::class, 'delete'], $manage);
+        $this->streams($register, $manage);
+    }
+
+    private function streams(Registrar $register, string $manage): void
+    {
+        $path = 'radio/servers/{id}/streams';
+        $register->adminGet($path, [StreamController::class, 'index'], $manage);
+        // Before {sid}, which would match "new" too.
+        $register->adminGet(\sprintf('%s/new', $path), [StreamController::class, 'create'], $manage);
+        $register->adminPost(\sprintf('%s/new', $path), [StreamController::class, 'store'], $manage);
+        $register->adminGet(\sprintf('%s/{sid}', $path), [StreamController::class, 'edit'], $manage);
+        $register->adminPost(\sprintf('%s/{sid}', $path), [StreamController::class, 'update'], $manage);
+        foreach (['start', 'stop', 'restart', 'delete'] as $action) {
+            $register->adminPost(\sprintf('%s/{sid}/%s', $path, $action), [StreamController::class, $action], $manage);
+        }
     }
 }

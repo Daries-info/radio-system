@@ -7,10 +7,15 @@
             <h1>{{ $server === null ? t('radio.server.new') : $server->name }}</h1>
         </div>
         @if($server !== null)
-            <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/check', $server->id)) }}" class="row">
-                {{ csrf() }}
-                <button class="btn">{{ icon('refresh-cw') }}{{ t('radio.server.check') }}</button>
-            </form>
+            <div class="row">
+                @if($server->mayBeAsked(time()) && $server->has('streams:read'))
+                    <a class="btn" href="{{ url(sprintf('admin/radio/servers/%d/streams', $server->id)) }}">{{ icon('music') }}{{ t('radio.streams') }}</a>
+                @endif
+                <form method="post" action="{{ url(sprintf('admin/radio/servers/%d/check', $server->id)) }}">
+                    {{ csrf() }}
+                    <button class="btn">{{ icon('refresh-cw') }}{{ t('radio.server.check') }}</button>
+                </form>
+            </div>
         @endif
     </div>
     @if($server !== null)
