@@ -25,4 +25,4 @@ The pull request workflow builds the package and checks the syntax only: downloa
 
 ## License
 
-[Daries.info Free License](LICENSE.md)
+[Radio System License](LICENSE.md): free for private and commercial use, no changes. Bugs, ideas and pull requests are welcome, see [contributing](CONTRIBUTING.md).

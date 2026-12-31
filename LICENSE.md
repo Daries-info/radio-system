@@ -1,59 +1,68 @@
-# Daries.info Free License
+# Radio System License
 
-License terms for free plugins and end user applications, as of 15 August 2025.
-Source: <https://daries.info/license/free.html>
+Copyright (c) 2018-2026 Daries.info. All rights reserved.
 
----
+This license covers the source code of the Radio System, the package made from
+it and the documentation ("Radio System"). The Radio System is not open source:
+the source code is public so that it can be read and so that changes can be
+proposed to Daries.info.
 
-```text
-Lizenzbedingungen für kostenlose Plugins / Endanwendungen
-Stand: 15. August 2025
+1. **Use.** You may download, install and run the Radio System free of charge,
+   for private and for commercial purposes, on as many websites as you like.
+   Service providers may install and maintain it for their customers and charge
+   for their work.
 
-Diese Lizenzbedingungen regeln die Nutzung kostenlos bereitgestellter Plugins, Add-ons oder Endanwendungen (nachfolgend „Plugin“). Mit dem Download, der Installation oder Nutzung des Plugins akzeptieren Sie diese Lizenzbedingungen.
+2. **Copies and appearance.** You may make the copies needed to run and back up
+   your installation. You may adapt the appearance of your own website with your
+   own CSS and with your own versions of the templates through the style
+   functions of Forenkern, without changing the program code of the package.
 
-§1 Nutzungsrechte
-§1.1 Kostenfreie Nutzung
-Das Plugin wird dem Nutzer unentgeltlich zur Verfügung gestellt. Der Anbieter räumt ein einfaches, nicht ausschließliches, zeitlich unbegrenztes und weltweit gültiges Nutzungsrecht ein.
+3. **Passing on.** You may pass on the package as published by Daries.info,
+   unchanged, complete with this license and free of charge.
 
-§1.2 Zweckbindung
-Das Plugin darf ausschließlich in Verbindung mit einer gültigen Installation der zugehörigen Hauptsoftware verwendet werden, sofern dies vorgesehen ist.
+4. **Issues and contributions.** Report bugs and suggest features as
+   [issues](https://github.com/Daries-info/radio-system/issues). You may propose
+   changes as pull requests to https://github.com/Daries-info/radio-system
+   ("contributions").
+   1. To prepare a contribution, and only for that, you may copy and change the
+      source code, also in a fork on GitHub, and build and test packages from it.
+      You may not use what you build for anything else or pass it on.
+   2. You keep the copyright in your contribution. By submitting it you grant
+      Daries.info a non-exclusive, worldwide, perpetual, irrevocable,
+      transferable and royalty-free right to use, copy, change, distribute,
+      publish and sublicense it in any form, also commercially and under other
+      license terms. The same applies to ideas sent in issues.
+   3. By submitting it you confirm that you are allowed to grant these rights.
+      Name every part which you did not write yourself, with its license.
+   4. There is no claim that a suggestion or contribution is accepted, used or
+      paid for.
 
-§1.3 Installationsrecht
-Das Plugin darf auf beliebig vielen Installationen der Hauptsoftware genutzt werden, sofern es nicht anders angegeben ist.
+5. **Not allowed.** Except as sections 2 to 4 allow, without written permission
+   you may not:
+   - sell, rent or otherwise charge for the Radio System itself;
+   - change the program code, or make works based on the Radio System;
+   - pass on a changed version, or pass it on under another name or as your own
+     work;
+   - use parts of the source code in other works;
+   - remove or alter copyright or license notices.
 
-§1.4 Weitergabe
-Die Weitergabe des unveränderten Plugins ist erlaubt, solange diese Lizenzbedingungen vollständig beigefügt werden. Eine kommerzielle Verbreitung ist ohne schriftliche Zustimmung untersagt.
+   Viewing and forking on GitHub, as far as the terms of GitHub grant that to
+   every user of a public repository, remains allowed.
 
-§2 Änderungen und Anpassungen
-§2.1 Modifikationen
-Der Nutzer darf das Plugin verändern oder erweitern, sofern keine Lizenzvermerke oder Urheberrechtsinformationen entfernt werden.
+6. **Other software.** Forenkern and Tonveil are not part of the Radio System.
+   Their own licenses apply to them, and parts of others which the package
+   contains keep their licenses.
 
-§2.2 Weitergabe modifizierter Versionen
-Modifizierte Versionen dürfen nur weitergegeben werden, wenn
-a) die Änderungen klar gekennzeichnet sind,
-b) die ursprüngliche Lizenz vollständig erhalten bleibt,
-c) keine kommerzielle Nutzung erfolgt.
+7. **No warranty.** The Radio System is provided "as is", without warranty of
+   any kind, express or implied.
 
-§2.3 Schutzrechte
-Markenzeichen und Copyright-Vermerke dürfen nicht entfernt oder verändert werden.
+8. **Liability.** As far as the law allows, Daries.info is not liable for any
+   damage arising from the Radio System or its use. Liability that cannot be
+   excluded by law, in particular for intent and gross negligence and for injury
+   to life, body or health, is not affected.
 
-§3 Updates & Support
-§3.1 Keine Updatepflicht
-Der Anbieter kann Updates veröffentlichen, ist jedoch nicht verpflichtet, Support, Weiterentwicklung oder Kompatibilitätsanpassungen bereitzustellen.
+9. **End.** This license ends if you break it. You then have to stop using the
+   Radio System.
 
-§3.2 Funktionsgarantie
-Der Anbieter übernimmt keine Garantie dafür, dass das Plugin dauerhaft mit zukünftigen Versionen der Hauptsoftware kompatibel bleibt.
-
-§4 Haftung & Gewährleistung
-§4.1 Haftungsausschluss
-Das Plugin wird „wie besehen“ bereitgestellt.
-Es besteht keine Haftung für Schäden, Datenverlust, Funktionsfehler, Ausfallzeiten oder sonstige Nachteile, soweit gesetzlich zulässig.
-
-§4.2 Gewährleistung
-Da das Plugin kostenlos bereitgestellt wird, besteht keine Gewährleistungspflicht. Der Anbieter sichert keine bestimmte Funktionalität oder Fehlerfreiheit zu.
-
-§5 Schlussbestimmungen
-Sollte eine Bestimmung dieser Lizenz unwirksam sein, bleiben die übrigen Regelungen davon unberührt.
-
-Es gilt das Recht der Bundesrepublik Deutschland. Gerichtsstand ist, soweit gesetzlich zulässig, der Sitz des Anbieters.
-```
+10. **Content.** You are responsible for what you broadcast and publish with it,
+    including the rights to the music and the fees for it.
