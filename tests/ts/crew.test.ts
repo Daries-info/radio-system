@@ -156,7 +156,7 @@ test('takes only cards of the expected type', () => {
 
   assert.deepEqual(cards, [
     {
-      id: 3, running: false, state: '', program: '', song: '', listeners: '', dj: '', note: '',
+      id: 3, running: false, state: '', program: '', song: '', next: '', listeners: '', dj: '', note: '',
       playbackId: '', djId: '', djState: '', skip: false, onAir: false, disconnect: false, confirm: '',
     },
   ]);

@@ -20,6 +20,7 @@ use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Crew\CrewAccess;
+use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\RadioPage;
@@ -126,6 +127,7 @@ final class Plugin implements \Forenkern\Package\Plugin
 
     private function crew(Registrar $register, App $app): void
     {
+        $register->setting(new Setting(LivePayload::NEXT_TITLE, 'radio', 'bool', false));
         $register->get('radio/crew', [CrewController::class, 'index'], CrewAccess::VIEW, login: true);
         // Checked in the controller, see there.
         $register->get('radio/crew/live', [CrewController::class, 'live']);

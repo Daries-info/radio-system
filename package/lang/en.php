@@ -338,4 +338,7 @@ return [
     'log.radio.live.skip' => 'Title skipped',
     'log.radio.live.on_air' => 'DJ put on air',
     'log.radio.live.disconnect' => 'DJ disconnected',
+    'setting.daries.radio-system.next_title' => 'Crew sees the next title',
+    'setting.daries.radio-system.next_title.help' => 'Shows the crew the title which the AutoDJ plays next. Visitors never see it. The German collecting society GVL forbids web radios previews of their program: titles and albums must not be published or announced in advance. Only switch this on if your licences allow it.',
+    'radio.crew.next' => 'Next: {title}',
 ];

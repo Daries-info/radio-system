@@ -69,6 +69,19 @@ final class LiveBoardTest extends TonveilTestCase
         self::assertStringNotContainsString($this->fake->address->host, (string)json_encode($card));
     }
 
+    public function testTheNextTitleIsOnlyThereWhenItIsWanted(): void
+    {
+        $this->fake->set(['status' => [self::STREAM => [
+            'running' => true, 'program' => 'autodj', 'title' => 'Band - Song', 'dj' => ['state' => 'none'],
+            'next' => ['source' => 'autodj', 'artist' => 'Secret', 'title' => 'Next'],
+        ]]] + $this->fake->state());
+        $board = $this->board();
+
+        self::assertSame('', $this->payload(next: true)->card($board->read(time())[0])['next']);
+        self::assertSame('', $this->payload()->card($board->read(time(), withNext: true)[0])['next']);
+        self::assertSame('radio.crew.next Secret - Next', $this->payload(next: true)->card($board->read(time(), withNext: true)[0])['next']);
+    }
+
     public function testARefusedKeyIsSentOnce(): void
     {
         $this->adopt(self::OTHER, active: true);
@@ -114,11 +127,12 @@ final class LiveBoardTest extends TonveilTestCase
         return new LiveBoard($this->stations, $this->servers, $this->clients());
     }
 
-    private function payload(): LivePayload
+    private function payload(bool $next = false): LivePayload
     {
         return new LivePayload(
             static fn(string $key, array $params = []): string => implode(' ', [$key, ...array_values($params)]),
             static fn(int $time): string => gmdate('H:i', $time),
+            next: $next,
         );
     }
 

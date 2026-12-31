@@ -52,7 +52,7 @@ export class CardView {
     for (const name of CrewAnswer.values) {
       this.element.fill(name, card[name]);
     }
-    for (const part of ['state', 'song', 'dj', 'note'] as const) {
+    for (const part of ['state', 'song', 'next', 'dj', 'note'] as const) {
       this.element.show(part, card[part] !== '');
     }
     for (const part of ['skip', 'onAir', 'disconnect'] as const) {

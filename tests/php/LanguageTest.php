@@ -19,6 +19,7 @@ use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Crew\LiveAction;
 use Daries\Radio\Crew\LiveCommand;
+use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\StreamSettings;
@@ -125,6 +126,8 @@ final class LanguageTest extends TestCase
             \sprintf('setting.%s', PlayerBar::ENABLED),
             \sprintf('setting.%s', PlayerBar::OPEN),
             \sprintf('setting.%s', PlayerBar::POLL),
+            \sprintf('setting.%s', LivePayload::NEXT_TITLE),
+            \sprintf('setting.%s.help', LivePayload::NEXT_TITLE),
             'radio.stat.listeners',
             'log.radio.station.create',
             'log.radio.station.update',

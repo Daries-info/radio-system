@@ -338,4 +338,7 @@ return [
     'log.radio.live.skip' => 'Titel übersprungen',
     'log.radio.live.on_air' => 'DJ aufgeschaltet',
     'log.radio.live.disconnect' => 'DJ getrennt',
+    'setting.daries.radio-system.next_title' => 'Crew sieht den nächsten Titel',
+    'setting.daries.radio-system.next_title.help' => 'Zeigt der Crew den Titel, den der AutoDJ als nächsten spielt. Besucher sehen ihn nie. Die GVL verbietet Webradios Programmvorschauen: Titel und Alben dürfen nicht vorab veröffentlicht oder angekündigt werden. Nur einschalten, wenn deine Lizenzen das zulassen.',
+    'radio.crew.next' => 'Als Nächstes: {title}',
 ];

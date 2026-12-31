@@ -30,6 +30,7 @@
                     <span class="muted" data-field="listeners">{{ $card['listeners'] }}</span>
                 </p>
                 <p class="rs-onair" data-part="song" @if($card['song'] === '')hidden@endif><strong data-field="song">{{ $card['song'] }}</strong></p>
+                <p class="muted" data-part="next" @if($card['next'] === '')hidden@endif><span data-field="next">{{ $card['next'] }}</span></p>
                 <p data-part="dj" @if($card['dj'] === '')hidden@endif><span data-field="dj">{{ $card['dj'] }}</span></p>
                 @if($control)
                     <div class="rs-actions">

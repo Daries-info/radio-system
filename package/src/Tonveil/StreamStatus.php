@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What a stream is doing right now. The title which comes next is not read.
+ * What a stream is doing right now. Visitors never get the title which comes next.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info

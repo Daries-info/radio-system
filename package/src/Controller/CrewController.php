@@ -96,13 +96,15 @@ final class CrewController extends Controller
     private function cards(): array
     {
         $now = time();
+        $next = (bool)$this->app->settings->get(LivePayload::NEXT_TITLE) && CrewAccess::mayView($this->app->user);
         $payload = new LivePayload(
             t(...),
             new PlayTimes($this->app->timezone, $now)->clock(...),
             CrewAccess::mayControl($this->app->user),
+            $next,
         );
 
-        return array_map($payload->card(...), LiveBoard::of($this->app)->read($now));
+        return array_map($payload->card(...), LiveBoard::of($this->app)->read($now, $next));
     }
 
     private function act(int $id, LiveAction $action): Response

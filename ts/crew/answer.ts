@@ -13,6 +13,7 @@ export interface Card {
   state: string;
   program: string;
   song: string;
+  next: string;
   listeners: string;
   dj: string;
   note: string;
@@ -27,7 +28,7 @@ export interface Card {
 }
 
 export class CrewAnswer {
-  static readonly texts = ['state', 'program', 'song', 'listeners', 'dj', 'note'] as const;
+  static readonly texts = ['state', 'program', 'song', 'next', 'listeners', 'dj', 'note'] as const;
   static readonly values = ['playbackId', 'djId', 'djState'] as const;
   static readonly flags = ['running', 'skip', 'onAir', 'disconnect'] as const;
 

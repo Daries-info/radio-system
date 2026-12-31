@@ -66,8 +66,11 @@ final readonly class LiveBoard
         return $server->mayBeAsked($now) && $server->retryAt <= $now && ServerCheck::supports($server->version);
     }
 
-    /** @return list<LiveState> */
-    public function read(int $now): array
+    /**
+     * @param bool $withNext whether the title which comes next is wanted
+     * @return list<LiveState>
+     */
+    public function read(int $now, bool $withNext = false): array
     {
         $started = hrtime(true);
         $states = [];
@@ -88,7 +91,7 @@ final readonly class LiveBoard
                 continue;
             }
             try {
-                $status = new StreamsApi($this->clients->for($server))->status((string)$station->streamId);
+                $status = new StreamsApi($this->clients->for($server))->status((string)$station->streamId, $withNext);
                 $states[] = new LiveState($station, $status, controllable: $server->has('streams:control'));
             } catch (TonveilException $e) {
                 if (new ServerFailures($this->servers)->note($server, $e, $now)) {

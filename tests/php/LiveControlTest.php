@@ -126,7 +126,7 @@ final class LiveControlTest extends TonveilTestCase
 
     /**
      * @return array{id: int, title: string, color: string, running: bool, state: string, program: string, song: string,
-     *     listeners: string, dj: string, note: string, playbackId: string, djId: string, djState: string, skip: bool,
+     *     next: string, listeners: string, dj: string, note: string, playbackId: string, djId: string, djState: string, skip: bool,
      *     onAir: bool, disconnect: bool, confirm: string, question: string}
      */
     private function card(bool $control): array

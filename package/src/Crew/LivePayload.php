@@ -13,21 +13,31 @@ declare(strict_types=1);
 namespace Daries\Radio\Crew;
 
 use Closure;
+use Daries\Radio\Status\Status;
 use Daries\Radio\Tonveil\StreamStatus;
 
 /** The one place which picks the values: never an address or other data of the server. */
 final readonly class LivePayload
 {
+    /** Setting which shows the crew the title which comes next. */
+    public const string NEXT_TITLE = 'daries.radio-system.next_title';
+
     /**
      * @param Closure(string, array<string, int|string>): string $text
      * @param Closure(int): string $time
      * @param bool $control whether the visitor may control what is on air
+     * @param bool $next whether the title which comes next is shown, never for guests
      */
-    public function __construct(private Closure $text, private Closure $time, private bool $control = false) {}
+    public function __construct(
+        private Closure $text,
+        private Closure $time,
+        private bool $control = false,
+        private bool $next = false,
+    ) {}
 
     /**
      * @return array{id: int, title: string, color: string, running: bool, state: string, program: string,
-     *     song: string, listeners: string, dj: string, note: string, playbackId: string, djId: string, djState: string,
+     *     song: string, next: string, listeners: string, dj: string, note: string, playbackId: string, djId: string, djState: string,
      *     skip: bool, onAir: bool, disconnect: bool, confirm: string, question: string}
      */
     public function card(LiveState $live): array
@@ -54,6 +64,10 @@ final readonly class LivePayload
                 ? $this->text(\sprintf('radio.stream.program.%s', $status->program))
                 : '',
             'song' => $running && in_array($status->program, ['dj', 'autodj'], true) ? $status->title : '',
+            // While a DJ waits it is not the title of the AutoDJ which follows.
+            'next' => $this->next && $running && $status->program === 'autodj' && $djState !== 'waiting' && $status->nextTitle !== ''
+                ? $this->text('radio.crew.next', ['title' => new Status(title: $status->nextTitle, artist: $status->nextArtist)->song()])
+                : '',
             'listeners' => $running ? $this->text('radio.player.listeners', ['n' => $status->listeners]) : '',
             'dj' => $status === null ? '' : $this->dj($status),
             'note' => $live->problem === null ? '' : $this->text(\sprintf('radio.crew.problem.%s', $live->problem->value)),
