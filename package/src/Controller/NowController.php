@@ -20,6 +20,7 @@ use Daries\Radio\Status\PlayTimes;
 use Daries\Radio\Status\StationNews;
 use Daries\Radio\Status\StatusRefresher;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Status\TonveilReader;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\Response;
 
@@ -59,7 +60,8 @@ final class NowController extends Controller
             return null;
         }
         if (StatusHttp::available()) {
-            new StatusRefresher($stations, new StatusStore($this->app->db), new StatusHttp())->refresh([$station->id], time());
+            new StatusRefresher($stations, new StatusStore($this->app->db), new StatusHttp(), TonveilReader::of($this->app))
+                ->refresh([$station->id], time());
         }
 
         return $station;

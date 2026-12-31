@@ -22,6 +22,7 @@ use Daries\Radio\Station\StreamAddress;
 use Daries\Radio\Status\Status;
 use Daries\Radio\Status\StatusRefresher;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Status\TonveilReader;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\Response;
 use Forenkern\User\Audience;
@@ -229,7 +230,8 @@ final class StationController extends Controller
             return null;
         }
         if (StatusHttp::available()) {
-            new StatusRefresher($this->stations, $this->statuses, new StatusHttp())->refresh([$station->id], time());
+            new StatusRefresher($this->stations, $this->statuses, new StatusHttp(), TonveilReader::of($this->app))
+                ->refresh([$station->id], time());
         }
 
         return $this->statuses->read($station->id, time());

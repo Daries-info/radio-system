@@ -21,6 +21,7 @@ use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\RadioPage;
+use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
@@ -28,6 +29,7 @@ use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Status\Collector;
 use Daries\Radio\Status\History;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Status\TonveilReader;
 use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
@@ -125,7 +127,8 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->task('status', 1, static function () use ($app): void {
             // The dashboard tells that curl is missing, a failing task would fill the log every minute.
             if (StatusHttp::available()) {
-                new Collector(new Stations($app->db), new StatusStore($app->db), new History($app->db), new StatusHttp())->run(time());
+                new Collector(new Stations($app->db), new StatusStore($app->db), new History($app->db), new StatusHttp(), TonveilReader::of($app))
+                    ->run(time(), (int)$app->settings->get(History::KEEP_PLAYS));
             }
         });
         $register->task('cleanup', 1440, static fn() => new History($app->db)->cleanup(
@@ -142,6 +145,18 @@ final class Plugin implements \Forenkern\Package\Plugin
             }
 
             return $app->settings->get('system.cron') === 'server' ? null : ['text' => t('radio.check.no_cron'), 'path' => 'admin/tasks'];
+        });
+        $register->check(static function () use ($app): ?array {
+            if (!$app->user->can(Station::MANAGE)) {
+                return null;
+            }
+            $titles = $app->db->column(
+                'SELECT s.title FROM {radio_stations} s JOIN {radio_status} st ON st.station_id = s.id
+                    WHERE s.active = 1 AND st.error = ? ORDER BY s.title',
+                [SourceError::Stream->value],
+            );
+
+            return $titles === [] ? null : ['text' => t('radio.check.stream_gone', ['names' => implode(', ', $titles)]), 'path' => 'admin/radio/stations'];
         });
     }
 

@@ -270,4 +270,5 @@ return [
     'radio.admin.stream' => 'Stream in Tonveil',
     'radio.admin.stream_note' => 'Dieser Sender spielt den Stream „{name}“. Adressen, Titel und Hörer kommen von Tonveil.',
     'radio.admin.stream_manage' => 'Stream verwalten',
+    'radio.check.stream_gone' => 'Sender, deren Stream in Tonveil nicht gefunden wird: {names}',
 ];
