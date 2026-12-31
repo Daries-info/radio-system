@@ -14,6 +14,9 @@ namespace Daries\Radio\Tonveil;
 
 final readonly class StreamStatus
 {
+    /** States of a DJ who holds the place of the stream. */
+    public const array DJ_STATES = ['live', 'waiting', 'stalled', 'grace'];
+
     public function __construct(
         public bool $running,
         /** offline, silence, dj or autodj */
@@ -29,21 +32,32 @@ final readonly class StreamStatus
         public bool $restartRequired = false,
         /** Why the stream could not be started, as Tonveil says it. */
         public string $lastError = '',
+        public string $djId = '',
+        /** When a waiting DJ is expected on air, 0 if unknown. */
+        public int $onAirAt = 0,
+        /** This start of the title of the AutoDJ. */
+        public string $playbackId = '',
+        /** Empty unless asked for. */
+        public string $nextArtist = '',
+        public string $nextTitle = '',
     ) {}
 
     /**
      * @param array<mixed> $answer
+     * @param bool $withNext the title which comes next is for the crew only, never for visitors
      *
      * @throws TonveilException
      */
-    public static function fromAnswer(array $answer): self
+    public static function fromAnswer(array $answer, bool $withNext = false): self
     {
         if (!is_bool($answer['running'] ?? null) || !is_string($answer['program'] ?? null)) {
             throw new TonveilException(TonveilError::Answer);
         }
         $dj = is_array($answer['dj'] ?? null) ? $answer['dj'] : [];
         $track = is_array($answer['track'] ?? null) ? $answer['track'] : [];
+        $next = $withNext && is_array($answer['next'] ?? null) ? $answer['next'] : [];
         $text = static fn(array $data, string $key): string => is_string($data[$key] ?? null) ? $data[$key] : '';
+        $onAirAt = strtotime($text($dj, 'on_air_at'));
 
         return new self(
             $answer['running'],
@@ -57,6 +71,11 @@ final readonly class StreamStatus
             $text($track, 'title'),
             ($answer['restart_required'] ?? null) === true,
             $text($answer, 'last_error'),
+            $text($dj, 'id'),
+            $onAirAt === false ? 0 : $onAirAt,
+            $text($track, 'playback_id'),
+            $text($next, 'artist'),
+            $text($next, 'title'),
         );
     }
 }

@@ -110,6 +110,51 @@ final class StreamsApiTest extends TestCase
         self::assertSame('not_found', $this->error(fn() => $this->api()->find(self::UNKNOWN))->apiCode);
     }
 
+    public function testSkipPutOnAirAndDisconnectSayWhomTheyMean(): void
+    {
+        $api = $this->api();
+        [$id, $playback, $dj] = $this->onAir($api, 'waiting');
+
+        $api->skip($id, $playback);
+        self::assertSame(['playback_id' => $playback], $this->lastRequest()['body']);
+
+        $api->putOnAir($id, $dj);
+        self::assertSame('live', $api->status($id)->djState);
+
+        $api->disconnect($id, $dj, 'live', 900);
+        self::assertSame(['dj_id' => $dj, 'dj_state' => 'live', 'block_seconds' => 900], $this->lastRequest()['body']);
+        self::assertSame('none', $api->status($id)->djState);
+    }
+
+    public function testAnotherTitleOrDjIsNotHit(): void
+    {
+        $api = $this->api();
+        [$id, , $dj] = $this->onAir($api, 'waiting');
+
+        self::assertSame('changed', $this->error(static fn() => $api->skip($id, self::UNKNOWN))->apiCode);
+        self::assertSame('changed', $this->error(static fn() => $api->putOnAir($id, self::UNKNOWN))->apiCode);
+        self::assertSame('changed', $this->error(static fn() => $api->disconnect($id, $dj, 'live', 0))->apiCode);
+        self::assertSame('waiting', $api->status($id)->djState);
+    }
+
+    public function testAServerErrorAfterAnActionLeavesTheOutcomeOpen(): void
+    {
+        $api = $this->api();
+        [$id, $playback] = $this->onAir($api, 'waiting');
+        $this->fake->set(['failActions' => true] + $this->fake->state());
+
+        self::assertTrue($this->error(static fn() => $api->skip($id, $playback))->unknown);
+    }
+
+    public function testTheNextTitleIsOnlyReadWhenAskedFor(): void
+    {
+        $api = $this->api();
+        [$id] = $this->onAir($api, 'waiting');
+
+        self::assertSame(['', ''], [$api->status($id)->nextArtist, $api->status($id)->nextTitle]);
+        self::assertSame(['Secret', 'Next'], [$api->status($id, withNext: true)->nextArtist, $api->status($id, withNext: true)->nextTitle]);
+    }
+
     public function testHistoryOfAPeriod(): void
     {
         $api = $this->api();
@@ -133,6 +178,22 @@ final class StreamsApiTest extends TestCase
         // "to" is not included, to the microsecond.
         self::assertSame([], $ids($history->entries($id, $from, new DateTimeImmutable('2026-03-01T10:00:00.000001Z'))));
         self::assertSame([3], $ids($history->entries($id, $from, $to, limit: 1)));
+    }
+
+    /** @return array{string, string, string} stream, running title and DJ */
+    private function onAir(StreamsApi $api, string $djState): array
+    {
+        $id = $api->create(['name' => 'Studio'])->id;
+        $playback = 'aaaaaaaa-0000-4000-8000-000000000001';
+        $dj = 'bbbbbbbb-0000-4000-8000-000000000001';
+        $this->fake->set(['status' => [$id => [
+            'running' => true, 'program' => 'autodj', 'title' => 'Band - Song', 'listeners' => 1,
+            'dj' => ['state' => $djState, 'id' => $dj, 'display_name' => 'Mia', 'on_air_at' => '2026-03-01T10:00:00Z'],
+            'track' => ['playback_id' => $playback, 'source' => 'autodj', 'artist' => 'Band', 'title' => 'Song'],
+            'next' => ['playback_id' => self::UNKNOWN, 'source' => 'autodj', 'artist' => 'Secret', 'title' => 'Next'],
+        ]]] + $this->fake->state());
+
+        return [$id, $playback, $dj];
     }
 
     /** @return array{path: string, method: string, body: array<string, mixed>, authorization: bool} */

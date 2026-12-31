@@ -67,9 +67,9 @@ final readonly class StreamsApi
     }
 
     /** @throws TonveilException */
-    public function status(string $id): StreamStatus
+    public function status(string $id, bool $withNext = false): StreamStatus
     {
-        return StreamStatus::fromAnswer($this->client->get($this->path($id, '/status')));
+        return StreamStatus::fromAnswer($this->client->get($this->path($id, '/status')), $withNext);
     }
 
     /** @throws TonveilException */
@@ -88,6 +88,54 @@ final readonly class StreamsApi
     public function restart(string $id): StreamStatus
     {
         return StreamStatus::fromAnswer($this->client->post($this->path($id, '/restart')));
+    }
+
+    /**
+     * Skips the title of the AutoDJ, unless another one plays meanwhile.
+     *
+     * @throws TonveilException
+     */
+    public function skip(string $id, string $playbackId): void
+    {
+        $this->act($id, '/autodj/skip', ['playback_id' => $playbackId]);
+    }
+
+    /**
+     * Puts the waiting DJ on air, unless another one holds the place meanwhile.
+     *
+     * @throws TonveilException
+     */
+    public function putOnAir(string $id, string $djId): void
+    {
+        $this->act($id, '/dj/on-air', ['dj_id' => $djId]);
+    }
+
+    /**
+     * @param string $djState state the DJ had, only counts whether the DJ waits
+     * @param int $block seconds during which the DJ cannot come back
+     *
+     * @throws TonveilException
+     */
+    public function disconnect(string $id, string $djId, string $djState, int $block): void
+    {
+        $this->act($id, '/dj/disconnect', ['dj_id' => $djId, 'dj_state' => $djState, 'block_seconds' => $block]);
+    }
+
+    /**
+     * @param array<string, int|string> $body
+     *
+     * @throws TonveilException
+     */
+    private function act(string $id, string $action, array $body): void
+    {
+        try {
+            $this->client->post($this->path($id, $action), $body);
+        } catch (TonveilException $e) {
+            // Tonveil acts first and writes its log afterwards, a server error says nothing.
+            throw $e->error === TonveilError::Unavailable
+                ? new TonveilException($e->error, $e->apiCode, unknown: true)
+                : $e;
+        }
     }
 
     /** @throws TonveilException */
