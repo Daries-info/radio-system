@@ -39,6 +39,7 @@ use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
 use Daries\Radio\Tonveil\Transport;
 use Forenkern\App;
+use Forenkern\Package\Lifecycle;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
 use Forenkern\View\Html;
@@ -47,7 +48,7 @@ use Forenkern\User\User;
 
 use function Forenkern\t;
 
-final class Plugin implements \Forenkern\Package\Plugin
+final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
 {
     /** Runs on every request: register only, no database queries. */
     public function boot(Registrar $register): void
@@ -67,6 +68,16 @@ final class Plugin implements \Forenkern\Package\Plugin
         $this->administration($register, $register->app);
         $this->servers($register, $register->app);
     }
+
+    /** Lists the crew area below the radio. Only now, so a menu arranged in the ACP stays. */
+    public function installed(App $app): void
+    {
+        $app->menus->place('daries.radio-system:radio/crew', 'header', 'daries.radio-system:radio');
+    }
+
+    public function updated(App $app, string $from): void {}
+
+    public function removing(App $app): void {}
 
     private function website(Registrar $register, App $app): void
     {

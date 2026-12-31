@@ -66,7 +66,7 @@ The streams of a server are managed on its page. What can be done there depends 
 
 ### Crew area
 
-The page `radio/crew` shows every active Tonveil station, whoever may see it on the website, and updates itself every five seconds. Two rights, which groups do not have at first: "See the crew area of the radio" and "Control what is on air". Guests never get in.
+The page `radio/crew` shows every active Tonveil station, whoever may see it on the website, and updates itself every five seconds. In the header menu it is listed below "Radio", which can be changed in the menu settings of the ACP. Two rights, which groups do not have at first: "See the crew area of the radio" and "Control what is on air". Guests never get in.
 
 - **Skip** ends the title of the AutoDJ. It is not offered while a DJ waits, as the DJ would go on air with it.
 - **Put on air now** ends the running title for a waiting DJ.
