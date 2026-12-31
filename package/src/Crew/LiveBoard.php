@@ -79,7 +79,7 @@ final readonly class LiveBoard
                 $states[] = new LiveState($station, problem: LiveProblem::Server);
                 continue;
             }
-            $problem = $failed[$server->id] ?? ($this->usable($server, $now) ? null : $this->unusable($server, $now));
+            $problem = $failed[$server->id] ?? (self::usable($server, $now) ? null : self::unusable($server, $now));
             if ($problem === null && (hrtime(true) - $started) / 1e9 >= self::BUDGET - self::SECONDS) {
                 $problem = LiveProblem::Unreachable;
             }
@@ -101,16 +101,17 @@ final readonly class LiveBoard
         return $states;
     }
 
-    private function lists(Station $station): bool
-    {
-        return $station->active && $station->source === SourceType::Tonveil
-            && $station->serverId !== null && $station->streamId !== null;
-    }
-
-    private function unusable(Server $server, int $now): LiveProblem
+    /** Why a server which is not usable cannot be asked. */
+    public static function unusable(Server $server, int $now): LiveProblem
     {
         return $server->retryAt > $now || in_array($server->error, [TonveilError::Unreachable, TonveilError::Unavailable], true)
             ? LiveProblem::Unreachable
             : LiveProblem::Server;
+    }
+
+    private function lists(Station $station): bool
+    {
+        return $station->active && $station->source === SourceType::Tonveil
+            && $station->serverId !== null && $station->streamId !== null;
     }
 }

@@ -65,7 +65,42 @@ class World implements Environment {
 class FakeCard implements CardElement {
   readonly texts = new Map<string, string>();
   readonly parts = new Map<string, boolean>();
+  readonly values = new Map<string, string>();
   on = false;
+  used = false;
+  locked = false;
+  asked = '';
+  private timer: (() => void) | null = null;
+
+  readonly view = new CardView(this, (run) => {
+    this.timer = run;
+    return () => (this.timer = null);
+  });
+
+  /** The time of the lock is over. */
+  wait(): void {
+    this.timer?.();
+  }
+
+  busy(): boolean {
+    return this.used;
+  }
+
+  read(name: string): string {
+    return this.values.get(name) ?? '';
+  }
+
+  fill(name: string, value: string): void {
+    this.values.set(name, value);
+  }
+
+  question(text: string): void {
+    this.asked = text;
+  }
+
+  lock(locked: boolean): void {
+    this.locked = locked;
+  }
 
   write(field: string, text: string): void {
     this.texts.set(field, text);
@@ -119,7 +154,12 @@ test('tells when the answers stay away', async () => {
 test('takes only cards of the expected type', () => {
   const cards = CrewAnswer.read({ cards: [{ id: 3, running: 'yes', song: 4 }, { id: 'x' }, null] });
 
-  assert.deepEqual(cards, [{ id: 3, running: false, state: '', program: '', song: '', listeners: '', dj: '', note: '' }]);
+  assert.deepEqual(cards, [
+    {
+      id: 3, running: false, state: '', program: '', song: '', listeners: '', dj: '', note: '',
+      playbackId: '', djId: '', djState: '', skip: false, onAir: false, disconnect: false, confirm: '',
+    },
+  ]);
   assert.throws(() => CrewAnswer.read({ error: 'no' }));
 });
 
@@ -127,7 +167,7 @@ test('writes into the cards and tells that the stations have changed', () => {
   const element = new FakeCard();
   const alerts: (string | null)[] = [];
   const board = new CrewBoard(
-    new Map([[3, new CardView(element)]]),
+    new Map([[3, element.view]]),
     { lost: 'lost', stale: 'stale', changed: 'changed' },
     (text) => alerts.push(text),
   );
@@ -137,4 +177,39 @@ test('writes into the cards and tells that the stations have changed', () => {
 
   assert.deepEqual([element.texts.get('song'), element.parts.get('song'), element.parts.get('dj'), element.on], ['Song', true, false, true]);
   assert.deepEqual(alerts, [null, 'changed']);
+});
+
+const card = (changes: Partial<Card>): Card => ({ ...CrewAnswer.read({ cards: [{ id: 3 }] })[0]!, ...changes });
+
+test('locks the buttons for a moment when they would hit something else', () => {
+  const element = new FakeCard();
+
+  element.view.apply(card({ djId: 'one', disconnect: true, confirm: 'Disconnect one?' }));
+  assert.deepEqual([element.locked, element.asked, element.parts.get('disconnect')], [true, 'Disconnect one?', true]);
+  element.wait();
+  assert.equal(element.locked, false);
+
+  element.view.apply(card({ djId: 'one', disconnect: true }));
+  assert.equal(element.locked, false);
+});
+
+test('leaves a card alone while it is used', () => {
+  const element = new FakeCard();
+  element.view.apply(card({ djId: 'one' }));
+  element.used = true;
+
+  element.view.apply(card({ djId: 'two', song: 'Other' }));
+
+  assert.deepEqual([element.values.get('djId'), element.texts.get('song')], ['one', '']);
+});
+
+test('locks everything while the answers stay away', () => {
+  const element = new FakeCard();
+  const board = new CrewBoard(new Map([[3, element.view]]), { lost: 'lost', stale: 'stale', changed: 'changed' }, () => {});
+
+  board.trouble('stale');
+  assert.equal(element.locked, true);
+  board.show([card({})]);
+
+  assert.equal(element.locked, false);
 });

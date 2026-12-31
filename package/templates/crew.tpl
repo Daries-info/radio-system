@@ -5,6 +5,9 @@
         <h1>{{ t('radio.crew') }}</h1>
     </div>
     @include('daries.radio-system::crew-tabs', ['tab' => 'live'])
+    @if($note !== '')
+        <p class="note" role="status">{{ icon('info') }}<span>{{ $note }}</span></p>
+    @endif
     <div
         data-radio-crew
         data-url="{{ url('radio/crew/live') }}"
@@ -28,6 +31,47 @@
                 </p>
                 <p class="rs-onair" data-part="song" @if($card['song'] === '')hidden@endif><strong data-field="song">{{ $card['song'] }}</strong></p>
                 <p data-part="dj" @if($card['dj'] === '')hidden@endif><span data-field="dj">{{ $card['dj'] }}</span></p>
+                @if($control)
+                    <div class="rs-actions">
+                        <form
+                            method="post"
+                            action="{{ url(sprintf('radio/crew/%d/skip', $card['id'])) }}"
+                            data-part="skip"
+                            @if(!$card['skip'])hidden@endif>
+                            {{ csrf() }}
+                            <input type="hidden" name="playback_id" value="{{ $card['playbackId'] }}" data-value="playbackId">
+                            <button class="btn">{{ icon('redo-2', 16) }}{{ t('radio.crew.skip') }}</button>
+                        </form>
+                        <form
+                            method="post"
+                            action="{{ url(sprintf('radio/crew/%d/on-air', $card['id'])) }}"
+                            data-part="onAir"
+                            @if(!$card['onAir'])hidden@endif>
+                            {{ csrf() }}
+                            <input type="hidden" name="dj_id" value="{{ $card['djId'] }}" data-value="djId">
+                            <button class="btn btn-main">{{ icon('play', 16) }}{{ t('radio.crew.on_air') }}</button>
+                        </form>
+                        <form
+                            class="rs-kick"
+                            method="post"
+                            action="{{ url(sprintf('radio/crew/%d/disconnect', $card['id'])) }}"
+                            data-part="disconnect"
+                            data-confirm="{{ $card['question'] }}"
+                            data-question="{{ $card['confirm'] }}"
+                            @if(!$card['disconnect'])hidden@endif>
+                            {{ csrf() }}
+                            <input type="hidden" name="dj_id" value="{{ $card['djId'] }}" data-value="djId">
+                            <input type="hidden" name="dj_state" value="{{ $card['djState'] }}" data-value="djState">
+                            <label for="rs-block-{{ $card['id'] }}">{{ t('radio.crew.block') }}</label>
+                            <select id="rs-block-{{ $card['id'] }}" name="block">
+                                @foreach($blocks as $seconds => $label)
+                                    <option value="{{ $seconds }}"@if($seconds === $block) selected@endif>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn btn-danger">{{ icon('ban', 16) }}{{ t('radio.crew.disconnect') }}</button>
+                        </form>
+                    </div>
+                @endif
             </section>
         @endforeach
     </div>

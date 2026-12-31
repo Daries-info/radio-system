@@ -129,6 +129,9 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->get('radio/crew', [CrewController::class, 'index'], CrewAccess::VIEW, login: true);
         // Checked in the controller, see there.
         $register->get('radio/crew/live', [CrewController::class, 'live']);
+        foreach (['skip' => 'skip', 'on-air' => 'onAir', 'disconnect' => 'disconnect'] as $path => $action) {
+            $register->post(\sprintf('radio/crew/{id}/%s', $path), [CrewController::class, $action], CrewAccess::VIEW, login: true);
+        }
         $register->menu('header', 'radio.crew', 'radio/crew', CrewAccess::VIEW);
         $register->js('js/crew.js', when: static fn(): bool => RadioPage::of($app)->crew);
     }

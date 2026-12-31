@@ -17,6 +17,8 @@ use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
+use Daries\Radio\Crew\LiveAction;
+use Daries\Radio\Crew\LiveCommand;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\StreamSettings;
@@ -80,6 +82,17 @@ final class LanguageTest extends TestCase
         foreach (StreamStatus::DJ_STATES as $state) {
             self::assertContains(\sprintf('radio.crew.dj.%s', $state), $keys);
         }
+        foreach (LiveAction::cases() as $action) {
+            self::assertContains(\sprintf('radio.crew.done.%s', $action->value), $keys);
+            self::assertContains(\sprintf('log.radio.live.%s', $action->value), $keys);
+        }
+        foreach (LiveCommand::BLOCKS as $seconds) {
+            self::assertContains(\sprintf('radio.crew.block.%d', $seconds), $keys);
+        }
+        foreach (['not_playing', 'not_waiting', 'no_dj', 'changed', 'not_found', 'validation_failed'] as $code) {
+            self::assertContains(\sprintf('radio.crew.error.%s', $code), $keys);
+        }
+        self::assertContains('radio.crew.unknown', $keys);
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }

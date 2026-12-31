@@ -13,15 +13,24 @@ import { CrewPoller } from './crew/poller.ts';
 
 class CrewPage {
   private readonly poller: CrewPoller;
+  private readonly cards = new Map<number, DomCard>();
 
   constructor(root: HTMLElement) {
     const data = root.dataset;
-    const cards = new Map(
-      [...root.querySelectorAll<HTMLElement>('[data-card]')].map((card) => [Number(card.dataset['card']), new CardView(new DomCard(card))]),
-    );
+    const later = (run: () => void, milliseconds: number): (() => void) => {
+      const timer = setTimeout(run, milliseconds);
+      return () => clearTimeout(timer);
+    };
+    const views = new Map<number, CardView>();
+    for (const element of root.querySelectorAll<HTMLElement>('[data-card]')) {
+      const id = Number(element.dataset['card']);
+      const card = new DomCard(element);
+      this.cards.set(id, card);
+      views.set(id, new CardView(card, later));
+    }
     const note = root.querySelector<HTMLElement>('[data-crew-alert]');
     const board = new CrewBoard(
-      cards,
+      views,
       { lost: data['textLost'] ?? '', stale: data['textStale'] ?? '', changed: data['textChanged'] ?? '' },
       (text) => {
         if (note !== null) {
@@ -40,10 +49,7 @@ class CrewPage {
         fetch: (address, signal) =>
           fetch(address, { headers: { Accept: 'application/json' }, signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) }),
         clock: Date.now,
-        later: (run, milliseconds) => {
-          const timer = setTimeout(run, milliseconds);
-          return () => clearTimeout(timer);
-        },
+        later,
       },
       data['url'] ?? '',
       (answer) => board.show(answer),
@@ -54,7 +60,12 @@ class CrewPage {
   run(): void {
     document.addEventListener('visibilitychange', () => this.follow());
     window.addEventListener('pagehide', () => this.poller.follow(false));
-    window.addEventListener('pageshow', () => this.follow());
+    window.addEventListener('pageshow', () => {
+      for (const card of this.cards.values()) {
+        card.reset();
+      }
+      this.follow();
+    });
     this.follow();
   }
 

@@ -21,17 +21,28 @@ final readonly class LivePayload
     /**
      * @param Closure(string, array<string, int|string>): string $text
      * @param Closure(int): string $time
+     * @param bool $control whether the visitor may control what is on air
      */
-    public function __construct(private Closure $text, private Closure $time) {}
+    public function __construct(private Closure $text, private Closure $time, private bool $control = false) {}
 
     /**
      * @return array{id: int, title: string, color: string, running: bool, state: string, program: string,
-     *     song: string, listeners: string, dj: string, note: string}
+     *     song: string, listeners: string, dj: string, note: string, playbackId: string, djId: string, djState: string,
+     *     skip: bool, onAir: bool, disconnect: bool, confirm: string, question: string}
      */
     public function card(LiveState $live): array
     {
         $status = $live->status;
         $running = $status !== null && $status->running;
+        $control = $this->control && $live->controllable;
+        $djState = $status->djState ?? 'none';
+        $djId = $status->djId ?? '';
+        $playbackId = $status->playbackId ?? '';
+        $disconnect = $control && $djId !== '' && in_array($djState, StreamStatus::DJ_STATES, true);
+        // {block} stays for the script, which knows the chosen duration.
+        $confirm = $disconnect && $status !== null
+            ? $this->text('radio.crew.disconnect_confirm', ['name' => $this->name($status), 'block' => '{block}'])
+            : '';
 
         return [
             'id' => $live->station->id,
@@ -46,6 +57,16 @@ final readonly class LivePayload
             'listeners' => $running ? $this->text('radio.player.listeners', ['n' => $status->listeners]) : '',
             'dj' => $status === null ? '' : $this->dj($status),
             'note' => $live->problem === null ? '' : $this->text(\sprintf('radio.crew.problem.%s', $live->problem->value)),
+            'playbackId' => $playbackId,
+            'djId' => $djId,
+            'djState' => $djState,
+            // Skipping while a DJ waits would put the DJ on air.
+            'skip' => $control && $running && $status->program === 'autodj' && $playbackId !== '' && $djState !== 'waiting',
+            'onAir' => $control && $running && $djId !== '' && in_array($djState, ['waiting', 'stalled'], true),
+            'disconnect' => $disconnect,
+            'confirm' => $confirm,
+            // Until the script has run, with the duration which is chosen at first.
+            'question' => str_replace('{block}', $this->text(\sprintf('radio.crew.block.%d', LiveCommand::DEFAULT_BLOCK)), $confirm),
         ];
     }
 

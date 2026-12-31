@@ -16,10 +16,20 @@ export interface Card {
   listeners: string;
   dj: string;
   note: string;
+  playbackId: string;
+  djId: string;
+  djState: string;
+  skip: boolean;
+  onAir: boolean;
+  disconnect: boolean;
+  /** The question before a disconnect, with {block} for the chosen duration. */
+  confirm: string;
 }
 
 export class CrewAnswer {
   static readonly texts = ['state', 'program', 'song', 'listeners', 'dj', 'note'] as const;
+  static readonly values = ['playbackId', 'djId', 'djState'] as const;
+  static readonly flags = ['running', 'skip', 'onAir', 'disconnect'] as const;
 
   /** Takes only what has the expected type. */
   static read(data: unknown): Card[] {
@@ -34,8 +44,11 @@ export class CrewAnswer {
         return [];
       }
       const text = (name: string): string => (typeof values[name] === 'string' ? (values[name] as string) : '');
-      const texts = Object.fromEntries(CrewAnswer.texts.map((name) => [name, text(name)])) as Omit<Card, 'id' | 'running'>;
-      return [{ id, running: values['running'] === true, ...texts }];
+      const read = Object.fromEntries([
+        ...[...CrewAnswer.texts, ...CrewAnswer.values, 'confirm'].map((name) => [name, text(name)]),
+        ...CrewAnswer.flags.map((name) => [name, values[name] === true]),
+      ]) as Omit<Card, 'id'>;
+      return [{ id, ...read }];
     });
   }
 }

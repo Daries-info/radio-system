@@ -26,12 +26,20 @@ export class CrewBoard {
   show(cards: Card[]): void {
     const changed = cards.length !== this.cards.size || cards.some((card) => !this.cards.has(card.id));
     this.alert(changed ? this.texts.changed : null);
-    for (const card of cards) {
-      this.cards.get(card.id)?.apply(card);
+    const answered = new Map(cards.map((card) => [card.id, card]));
+    for (const [id, view] of this.cards) {
+      const card = answered.get(id);
+      view.freeze(card === undefined);
+      if (card !== undefined) {
+        view.apply(card);
+      }
     }
   }
 
   trouble(trouble: Trouble): void {
     this.alert(this.texts[trouble]);
+    for (const view of this.cards.values()) {
+      view.freeze(true);
+    }
   }
 }
