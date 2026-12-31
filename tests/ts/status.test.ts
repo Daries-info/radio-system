@@ -8,6 +8,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { StatusPages } from '../../bin/test-stream.ts';
 import { Memory, type Store } from '../../ts/player/memory.ts';
 import { StatusPoller, type Environment, type Now } from '../../ts/player/status.ts';
 
@@ -142,4 +143,14 @@ test('waits longer after failures and stops for a refused station', async () => 
 test('takes only values of the expected type', () => {
   assert.deepEqual(StatusPoller.read({ online: 'yes', title: 5, listeners: '3' }), { online: null, artist: '', title: '', listeners: null });
   assert.throws(() => StatusPoller.read('text'));
+});
+
+test('the made-up status pages change the title', () => {
+  let time = 0;
+  const pages = new StatusPages(() => time);
+  const first = pages.answer('/7.html');
+  time = StatusPages.songSeconds * 1000;
+
+  assert.notEqual(pages.answer('/7.html'), first);
+  assert.equal(pages.answer('/other'), null);
 });

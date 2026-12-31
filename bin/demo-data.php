@@ -7,6 +7,7 @@
  *   php8.4 bin/demo-data.php /path/to/forenkern
  *
  * RADIO_TEST_STREAM=https://host:port adds a station which plays bin/test-stream.ts.
+ * With RADIO_TEST_STATUS=http://127.0.0.1:port as well, stations for its status pages follow.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -62,7 +63,12 @@ final class DemoData
         return \sprintf('Added %d demo stations.', $added);
     }
 
-    /** @return list<array{title: string, color: string, url_normal: string, description?: string, url_low?: string, url_high?: string, audience?: string, active?: int}> */
+    /**
+     * @return list<array{
+     *     title: string, color: string, url_normal: string, description?: string, url_low?: string, url_high?: string,
+     *     audience?: string, active?: int, source?: string, status_url?: string, status_streams?: string, show_listeners?: int
+     * }>
+     */
     private function stations(): array
     {
         $stations = [
@@ -131,17 +137,51 @@ final class DemoData
                 'color' => '#44546a',
                 'url_normal' => 'https://silent.example.org/live',
             ],
+            [
+                'title' => 'Unreachable Server',
+                'color' => '#8c2f39',
+                'description' => 'Its status page cannot be reached.',
+                'url_normal' => 'https://unreachable.invalid/live',
+                'source' => 'shoutcast2',
+            ],
         ];
         $tone = (string)getenv('RADIO_TEST_STREAM');
 
-        return $tone === '' ? $stations : [...$stations, [
+        if ($tone === '') {
+            return $stations;
+        }
+        $stations[] = [
             'title' => 'Test Tone',
             'color' => '#d64545',
             'description' => 'Plays while the test stream runs.',
             'url_normal' => \sprintf('%s/normal', $tone),
             'url_low' => \sprintf('%s/low', $tone),
             'url_high' => \sprintf('%s/high', $tone),
-        ]];
+        ];
+        $status = (string)getenv('RADIO_TEST_STATUS');
+        if ($status === '') {
+            return $stations;
+        }
+        foreach ([
+            ['Tone Shoutcast 2', 'shoutcast2', '#1d7874', '1,2'],
+            ['Tone Shoutcast 1', 'shoutcast1', '#5c6bc0', ''],
+            ['Tone Icecast', 'icecast', '#2f855a', '/normal,/low,/high'],
+        ] as [$title, $source, $color, $streams]) {
+            $stations[] = [
+                'title' => $title,
+                'color' => $color,
+                'description' => 'Title and listeners of a made-up status page.',
+                // The query tells the stations apart, the test stream ignores it.
+                'url_normal' => \sprintf('%s/normal?demo=%s', $tone, $source),
+                'source' => $source,
+                'status_url' => $status,
+                'status_streams' => $streams,
+                // One without, to see both.
+                'show_listeners' => (int)($source !== 'shoutcast1'),
+            ];
+        }
+
+        return $stations;
     }
 
     /** The first group beside the built-in ones, else the owners. */
