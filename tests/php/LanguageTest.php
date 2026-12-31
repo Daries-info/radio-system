@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Tests;
 
+use Daries\Radio\Station\AddressError;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -19,6 +20,15 @@ final class LanguageTest extends TestCase
     public function testGermanAndEnglishHaveTheSameKeys(): void
     {
         self::assertSame($this->keys('en'), $this->keys('de'));
+    }
+
+    /** Keys which are built at runtime and which the package checker therefore does not see. */
+    public function testDynamicKeysExist(): void
+    {
+        $keys = $this->keys('en');
+        foreach (AddressError::cases() as $error) {
+            self::assertContains($error->value, $keys);
+        }
     }
 
     /** @return list<string> */
