@@ -90,7 +90,8 @@ final class StationController extends Controller
      */
     private static function origin(array $row): Html
     {
-        $label = e(t(\sprintf('radio.source.%s', $row['source'])));
+        // Shorter than in the form, the column is narrow.
+        $label = e(t($row['source'] === SourceType::Url->value ? 'radio.admin.origin_url' : \sprintf('radio.source.%s', $row['source'])));
 
         return new Html($row['source'] === SourceType::Tonveil->value
             ? \sprintf('<span class="tag">%s</span> %s', $label, e((string)$row['server']))

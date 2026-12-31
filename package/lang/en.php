@@ -296,4 +296,5 @@ return [
     'log.radio.stream.export' => 'History of a stream exported',
     'radio.admin.origin' => 'Source',
     'admin.section.radio' => 'Radio system',
+    'radio.admin.origin_url' => 'Link only',
 ];

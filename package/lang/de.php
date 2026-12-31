@@ -296,4 +296,5 @@ return [
     'log.radio.stream.export' => 'Verlauf eines Streams exportiert',
     'radio.admin.origin' => 'Quelle',
     'admin.section.radio' => 'Radio-System',
+    'radio.admin.origin_url' => 'Nur Link',
 ];
