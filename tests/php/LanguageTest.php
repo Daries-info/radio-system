@@ -94,6 +94,7 @@ final class LanguageTest extends TestCase
             self::assertContains(\sprintf('radio.crew.error.%s', $code), $keys);
         }
         self::assertContains('radio.crew.unknown', $keys);
+        self::assertContains('radio.crew.log_unknown', $keys);
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }

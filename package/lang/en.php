@@ -303,7 +303,7 @@ return [
     'radio.crew.live' => 'On air',
     'radio.crew.empty' => 'There is no active Tonveil station.',
     'radio.crew.lost' => 'You are not logged in any more or have no access. Reload the page.',
-    'radio.crew.stale' => 'The display is out of date, the website does not answer.',
+    'radio.crew.stale' => 'The display is out of date and is being refreshed. If this note stays, the website does not answer.',
     'radio.crew.changed' => 'The list of stations has changed. Reload the page.',
     'radio.crew.dj.live' => 'DJ {name} is on air',
     'radio.crew.dj.waiting' => 'DJ {name} is waiting',
@@ -341,4 +341,5 @@ return [
     'setting.daries.radio-system.next_title' => 'Crew sees the next title',
     'setting.daries.radio-system.next_title.help' => 'Shows the crew the title which the AutoDJ plays next. Visitors never see it. The German collecting society GVL forbids web radios previews of their program: titles and albums must not be published or announced in advance. Only switch this on if your licences allow it.',
     'radio.crew.next' => 'Next: {title}',
+    'radio.crew.log_unknown' => 'outcome unknown',
 ];

@@ -147,6 +147,10 @@ final class CrewController extends Controller
             $parts[] = t(\sprintf('radio.crew.block.%d', $command->block));
         }
 
+        if ($outcome->result === LiveResult::Unknown) {
+            $parts[] = t('radio.crew.log_unknown');
+        }
+
         return implode(' · ', $parts);
     }
 }

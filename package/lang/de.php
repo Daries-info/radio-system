@@ -303,7 +303,7 @@ return [
     'radio.crew.live' => 'Sendebetrieb',
     'radio.crew.empty' => 'Es gibt keinen aktiven Tonveil-Sender.',
     'radio.crew.lost' => 'Du bist nicht mehr angemeldet oder hast keinen Zugriff. Lade die Seite neu.',
-    'radio.crew.stale' => 'Die Anzeige ist veraltet, die Website antwortet nicht.',
+    'radio.crew.stale' => 'Die Anzeige ist veraltet und wird aktualisiert. Bleibt dieser Hinweis stehen, antwortet die Website nicht.',
     'radio.crew.changed' => 'Die Senderliste hat sich geändert. Lade die Seite neu.',
     'radio.crew.dj.live' => 'DJ {name} ist auf Sendung',
     'radio.crew.dj.waiting' => 'DJ {name} wartet',
@@ -341,4 +341,5 @@ return [
     'setting.daries.radio-system.next_title' => 'Crew sieht den nächsten Titel',
     'setting.daries.radio-system.next_title.help' => 'Zeigt der Crew den Titel, den der AutoDJ als nächsten spielt. Besucher sehen ihn nie. Die GVL verbietet Webradios Programmvorschauen: Titel und Alben dürfen nicht vorab veröffentlicht oder angekündigt werden. Nur einschalten, wenn deine Lizenzen das zulassen.',
     'radio.crew.next' => 'Als Nächstes: {title}',
+    'radio.crew.log_unknown' => 'Ausgang unbekannt',
 ];

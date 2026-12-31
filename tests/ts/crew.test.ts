@@ -68,21 +68,29 @@ class FakeCard implements CardElement {
   readonly values = new Map<string, string>();
   on = false;
   used = false;
+  dialog = false;
   locked = false;
   asked = '';
-  private timer: (() => void) | null = null;
+  private readonly timers = new Set<() => void>();
 
   readonly view = new CardView(this, (run) => {
-    this.timer = run;
-    return () => (this.timer = null);
+    this.timers.add(run);
+    return () => this.timers.delete(run);
   });
 
-  /** The time of the lock is over. */
+  /** All running times are over. */
   wait(): void {
-    this.timer?.();
+    for (const run of [...this.timers]) {
+      this.timers.delete(run);
+      run();
+    }
   }
 
-  busy(): boolean {
+  asking(): boolean {
+    return this.dialog;
+  }
+
+  held(): boolean {
     return this.used;
   }
 
@@ -212,4 +220,27 @@ test('locks everything while the answers stay away', () => {
   board.show([card({})]);
 
   assert.equal(element.locked, false);
+});
+
+test('does not stay behind for a focus which is left over', () => {
+  const element = new FakeCard();
+  element.used = true;
+
+  element.view.apply(card({ song: 'First' }));
+  assert.equal(element.texts.get('song'), undefined);
+  element.wait();
+  element.view.apply(card({ song: 'Second' }));
+
+  assert.equal(element.texts.get('song'), 'Second');
+});
+
+test('never changes a card while a question is on screen', () => {
+  const element = new FakeCard();
+  element.dialog = true;
+
+  element.view.apply(card({ song: 'First' }));
+  element.wait();
+  element.view.apply(card({ song: 'Second' }));
+
+  assert.equal(element.texts.get('song'), undefined);
 });

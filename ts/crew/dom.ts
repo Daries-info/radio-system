@@ -16,11 +16,12 @@ export class DomCard implements CardElement {
     element.querySelector('select')?.addEventListener('change', () => this.ask());
   }
 
-  busy(): boolean {
-    return (
-      this.element.ownerDocument.querySelector('dialog[open]') !== null ||
-      this.element.querySelector('form:focus-within, form:hover') !== null
-    );
+  asking(): boolean {
+    return this.element.ownerDocument.querySelector('dialog[open]') !== null;
+  }
+
+  held(): boolean {
+    return this.element.querySelector('form:focus-within, form:hover') !== null;
   }
 
   write(field: string, text: string): void {

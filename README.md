@@ -72,7 +72,7 @@ The page `radio/crew` shows every active Tonveil station, whoever may see it on 
 - **Put on air now** ends the running title for a waiting DJ.
 - **Disconnect** removes the DJ and keeps them out of this stream for the chosen time. A block cannot be taken back.
 - An action only hits the title or DJ which the page showed: if something else is on air by then, nothing happens. One exception: Tonveil tells only whether a DJ waits or not, so a DJ who had dropped out and just came back is still disconnected.
-- What was done, and by whom, is in the log of the admin panel. Tonveil itself only notes the API key.
+- What was done, and by whom, is in the log of the admin panel; an action without a clear answer is marked there. Tonveil itself only notes the API key.
 - The API key of the server needs the right to control streams (manager or operator). Starting and stopping streams stays in the admin panel.
 - "Crew sees the next title" in the settings of the radio shows the title which the AutoDJ plays next, off at first. The German collecting society GVL forbids web radios previews of their program: check what your licences allow.
 - Every open crew page asks Tonveil for each station every five seconds; it is meant for a team.
