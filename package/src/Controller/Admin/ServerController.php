@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Dj\DjAccounts;
 use Daries\Radio\HostName;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
@@ -208,6 +209,7 @@ final class ServerController extends Controller
             'pending' => $server === null ? null : Certificate::fromPem($server->pendingCertificate),
             'certificate' => $server === null ? null : Certificate::fromPem($server->certificate),
             'minimum' => ServerCheck::MINIMUM_VERSION,
+            'djs' => $server === null ? 0 : count(new DjAccounts($this->app->db)->ofServer($server->id)),
             'stations' => $server === null ? [] : array_map(
                 static fn(Station $station): string => $station->title,
                 $this->stations->ofServer($server->id),

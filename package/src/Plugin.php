@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
@@ -23,7 +24,9 @@ use Daries\Radio\Crew\CrewAccess;
 use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Dj\DjAccount;
 use Daries\Radio\Dj\DjAccounts;
+use Daries\Radio\Dj\DjState;
 use Daries\Radio\Dj\DjSync;
+use Daries\Radio\Dj\ForumMembers;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\HeaderMenu;
@@ -274,6 +277,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
                 $app->jobs->add(DjSync::JOB, key: 'djs');
             }
         });
+        $this->djPages($register, $app);
         $register->personalData('daries.radio-system.djs', static fn(int $user): array => $app->db->all(
             'SELECT v.name AS radio_server, d.username, s.title AS radio_station, d.created_at
                 FROM {radio_djs} d
@@ -283,6 +287,46 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
                 WHERE d.user_id = ? ORDER BY v.name, s.title',
             [$user],
         ));
+    }
+
+    /** Admin pages of the DJs and the hint in the overview. */
+    private function djPages(Registrar $register, App $app): void
+    {
+        $manage = DjAccount::MANAGE;
+        $app->adminMenu->add('radio', 'admin/radio/djs', 'radio.djs', 'users', $manage);
+        $register->adminGet('radio/djs', [DjController::class, 'index'], $manage);
+        $register->adminGet('radio/djs/new/{id}', [DjController::class, 'create'], $manage);
+        $register->adminPost('radio/djs/new/{id}', [DjController::class, 'store'], $manage);
+        $register->adminGet('radio/djs/{id}', [DjController::class, 'edit'], $manage);
+        $register->adminPost('radio/djs/{id}', [DjController::class, 'update'], $manage);
+        foreach (['delete', 'reset', 'accept'] as $action) {
+            $register->adminPost(\sprintf('radio/djs/{id}/%s', $action), [DjController::class, $action], $manage);
+        }
+        // Reads what is stored only, the overview must not wait for a server.
+        $register->check(static function () use ($app, $manage): ?array {
+            if (!$app->user->can($manage)) {
+                return null;
+            }
+            $servers = new Servers($app->db);
+            $members = new ForumMembers($app);
+            $names = [];
+            foreach (new DjAccounts($app->db)->all() as $account) {
+                $server = $servers->find($account->serverId);
+                if ($server === null) {
+                    continue;
+                }
+                $member = $account->userId === null ? null : $members->find($account->userId);
+                $state = DjState::of($account, $server->address()->label(), $member);
+                // A deletion is only worth a hint if it hangs for a while.
+                if (!$server->managesDjs() || in_array($state, [DjState::Moved, DjState::Missing, DjState::Error], true)
+                    || ($state === DjState::Removing && $account->updatedAt < time() - 3600)
+                ) {
+                    $names[$server->name] = true;
+                }
+            }
+
+            return $names === [] ? null : ['text' => t('radio.check.djs', ['names' => implode(', ', array_keys($names))]), 'path' => 'admin/radio/djs'];
+        });
     }
 
     private function streams(Registrar $register, string $manage): void

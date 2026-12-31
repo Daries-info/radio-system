@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Dj\DjSync;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Station\StreamSync;
@@ -196,6 +197,8 @@ final class StreamController extends Controller
         if ($station !== null) {
             $this->stations->detach($station);
         }
+        // The server removes the access with the stream, this updates what is stored about it.
+        DjSync::of($this->app)->server($server);
 
         return $this->redirect($this->path($server), t('deleted'));
     }
