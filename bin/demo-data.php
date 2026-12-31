@@ -75,73 +75,82 @@ final class DemoData
             [
                 'title' => 'Nightwave',
                 'color' => '#6d4ae0',
-                'description' => "Electronic music around the clock.\nOffered in three qualities.",
+                'description' => "Electronic music around the clock.\nDeep house in the evening, ambient after midnight and DJ sets at the weekend.",
                 'url_normal' => 'https://nightwave.example.org/live',
                 'url_low' => 'https://nightwave.example.org/live-64',
                 'url_high' => 'https://nightwave.example.org/live-320',
             ],
             [
-                'title' => 'Morning Drive',
+                'title' => 'Sunrise Radio',
                 'color' => '#e0862a',
-                'description' => 'Pop and news for the way to work. One quality only.',
-                'url_normal' => 'https://morning.example.org/stream.mp3',
+                'description' => 'Pop hits, news on the hour and traffic reports for your way to work.',
+                'url_normal' => 'https://sunrise.example.org/stream.mp3',
             ],
+            // Plain HTTP with a port: plays in external programs only.
             [
-                'title' => 'Shoutcast Classic',
+                'title' => 'Vinyl Classics',
                 'color' => '#2e9e6b',
-                'description' => 'Plain HTTP with a port: plays in external programs only.',
-                'url_normal' => 'http://classic.example.org:8000/;',
+                'description' => 'Rock and soul from the sixties to the eighties, played from the original records.',
+                'url_normal' => 'http://classics.example.org:8000/;',
             ],
             [
-                'title' => 'Members Lounge',
+                'title' => 'Velvet Lounge',
                 'color' => '#c0392b',
-                'description' => 'Visible to members only.',
-                'url_normal' => 'https://lounge.example.org/live',
+                'description' => 'Late night jazz and soul for our members, with a first listen to new shows.',
+                'url_normal' => 'https://velvet.example.org/live',
                 'audience' => 'members',
             ],
             [
-                'title' => 'Guest Preview',
+                'title' => 'Open House Radio',
                 'color' => '#1f8fbf',
-                'description' => 'Visible to guests only.',
-                'url_normal' => 'https://preview.example.org/live',
+                'description' => 'A taste of our programme for visitors, with a new mix every week. Sign up to hear more.',
+                'url_normal' => 'https://openhouse.example.org/live',
                 'audience' => 'guests',
             ],
             [
-                'title' => 'Crew Channel',
+                'title' => 'Studio Backstage',
                 'color' => '#8a6d3b',
-                'description' => 'Visible to one user group.',
-                'url_normal' => 'https://crew.example.org/live',
+                'description' => 'Our presenters rehearse here and try out jingles and new shows before they go on air.',
+                'url_normal' => 'https://backstage.example.org/live',
                 'audience' => \sprintf('groups:%d', $this->group()),
             ],
             [
-                'title' => 'Off Air',
+                'title' => 'Summer Festival Radio',
                 'color' => '#777777',
-                'description' => 'Inactive: only managers can open it.',
-                'url_normal' => 'https://offair.example.org/live',
+                'description' => 'Live sets and interviews from the festival grounds. Taking a break until next summer.',
+                'url_normal' => 'https://festival.example.org/live',
                 'active' => 0,
             ],
+            // A long name and description, and a long address.
             [
-                'title' => 'The Extraordinarily Long Station Name Which Keeps Going Until There Is No Room Left For More Words',
+                'title' => 'Harbour City Community Radio – Music, Talk and Stories from the Waterfront to the Old Town',
                 'color' => '#b0397f',
-                'description' => trim(str_repeat("A long description which shows how cards and the station page cope with much text.\n", 11)),
-                'url_normal' => 'https://long.example.org/a/rather/long/path/to/the/stream?format=mp3&bitrate=128&session=demo',
+                'description' => implode("\n\n", [
+                    'Harbour City Community Radio is run by volunteers from the neighbourhood. We broadcast from a former customs office by the old docks, and everyone who has a story to tell is welcome in our studio.',
+                    'In the morning we bring local news, the tide times and the weather for sailors and cyclists. Over lunch, shop owners, teachers and clubs talk about what is going on in their streets.',
+                    'The afternoon belongs to young presenters who try out their first shows. In the evening you hear folk, world music and recordings from concerts in the pubs and halls along the waterfront.',
+                    'At the weekend we read short stories by local authors and play the requests you left at the market.',
+                ]),
+                'url_normal' => 'https://harbourcity.example.org/streams/community/main-programme?format=mp3&bitrate=128&source=website',
             ],
+            // Umlauts and characters which have to be escaped.
             [
-                'title' => 'Ärger & "Öl" <b>Süß</b> – 100 % Ümlaute',
+                'title' => 'Café Müller – Rock & Pop "Unplugged" <3',
                 'color' => '#3d7a2b',
-                'description' => 'Special characters: <script>alert(1)</script> & „quotes“.',
-                'url_normal' => 'https://xn--mller-kva.example.org/live?a=1&b=2',
+                'description' => "Handmade music from Köln, Zürich & Malmö: small bands, big hearts <3\nFridays are \"request night\".",
+                'url_normal' => 'https://xn--mller-kva.example.org/live?show=unplugged&lang=de',
             ],
             [
-                'title' => 'Silent Station',
+                'title' => 'Classical Evenings',
                 'color' => '#44546a',
-                'url_normal' => 'https://silent.example.org/live',
+                'url_normal' => 'https://classical.example.org/live',
             ],
+            // The .invalid name never resolves: its status page cannot be reached.
             [
-                'title' => 'Unreachable Server',
+                'title' => 'Northern Lights Radio',
                 'color' => '#8c2f39',
-                'description' => 'Its status page cannot be reached.',
-                'url_normal' => 'https://unreachable.invalid/live',
+                'description' => 'Indie and folk from Scandinavia, sent from a small studio by the fjord.',
+                'url_normal' => 'https://northernlights.invalid/live',
                 'source' => 'shoutcast2',
             ],
         ];
@@ -150,10 +159,11 @@ final class DemoData
         if ($tone === '') {
             return $stations;
         }
+        // These play the test stream, the following ones also show titles.
         $stations[] = [
-            'title' => 'Test Tone',
+            'title' => 'Studio One',
             'color' => '#d64545',
-            'description' => 'Plays while the test stream runs.',
+            'description' => 'Our main programme with music, news and guests from the region.',
             'url_normal' => \sprintf('%s/normal', $tone),
             'url_low' => \sprintf('%s/low', $tone),
             'url_high' => \sprintf('%s/high', $tone),
@@ -163,14 +173,14 @@ final class DemoData
             return $stations;
         }
         foreach ([
-            ['Tone Shoutcast 2', 'shoutcast2', '#1d7874', '1,2'],
-            ['Tone Shoutcast 1', 'shoutcast1', '#5c6bc0', ''],
-            ['Tone Icecast', 'icecast', '#2f855a', '/normal,/low,/high'],
-        ] as [$title, $source, $color, $streams]) {
+            ['Chart Express', 'The hits of the week, with plenty of music and little talk.', 'shoutcast2', '#1d7874', '1,2'],
+            ['Retro Wave', 'Synth pop and new wave from the eighties.', 'shoutcast1', '#5c6bc0', ''],
+            ['Campus Radio', 'Made by students: new bands, campus news and talk.', 'icecast', '#2f855a', '/normal,/low,/high'],
+        ] as [$title, $description, $source, $color, $streams]) {
             $stations[] = [
                 'title' => $title,
                 'color' => $color,
-                'description' => 'Title and listeners of a made-up status page.',
+                'description' => $description,
                 // The query tells the stations apart, the test stream ignores it.
                 'url_normal' => \sprintf('%s/normal?demo=%s', $tone, $source),
                 'source' => $source,
