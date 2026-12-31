@@ -18,6 +18,7 @@ composer install && npm ci
 bin/prepare-forenkern.sh /path/to/forenkern   # once per Forenkern version
 npm run build                                 # dist/forenkern.daries.radio-system.zip
 bin/check.sh                                  # everything, before a pull request
+php8.4 bin/install.php /path/to/test/site     # install or update in a test installation
 ```
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.

@@ -6,6 +6,7 @@ parameters:
         - package/src
         - package/lang
         - tests/php
+        - bin/install.php
     scanDirectories:
         - .cache/forenkern/upload/core/src
     scanFiles:
