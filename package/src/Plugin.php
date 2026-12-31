@@ -27,6 +27,9 @@ use Daries\Radio\Status\Collector;
 use Daries\Radio\Status\History;
 use Daries\Radio\Status\StatusStore;
 use Daries\Radio\Tonveil\Server;
+use Daries\Radio\Tonveil\ServerCheck;
+use Daries\Radio\Tonveil\Servers;
+use Daries\Radio\Tonveil\Transport;
 use Forenkern\App;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
@@ -51,7 +54,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $this->player($register, $register->app);
         $this->status($register, $register->app);
         $this->administration($register, $register->app);
-        $this->servers($register);
+        $this->servers($register, $register->app);
     }
 
     private function website(Registrar $register, App $app): void
@@ -154,10 +157,25 @@ final class Plugin implements \Forenkern\Package\Plugin
             : null);
     }
 
-    /** Tonveil servers in the admin panel. */
-    private function servers(Registrar $register): void
+    /** Tonveil servers: admin pages, regular check and the hint in the overview. */
+    private function servers(Registrar $register, App $app): void
     {
         $manage = Server::MANAGE;
+        $register->task('servers', 10, static function () use ($app): void {
+            new ServerCheck(new Servers($app->db), $app->crypto, new Transport())->due(time());
+        });
+        // Reads the stored results only, the overview must not wait for a server.
+        $register->check(static function () use ($app, $manage): ?array {
+            if (!$app->user->can($manage)) {
+                return null;
+            }
+            $names = array_map(
+                static fn(Server $server): string => $server->name,
+                array_filter(new Servers($app->db)->all(), static fn(Server $server): bool => $server->needsAttention()),
+            );
+
+            return $names === [] ? null : ['text' => t('radio.check.servers', ['names' => implode(', ', $names)]), 'path' => 'admin/radio/servers'];
+        });
         $register->adminMenu('content', 'radio/servers', 'radio.servers', 'cpu', $manage);
         $register->adminGet('radio/servers', [ServerController::class, 'index'], $manage);
         $register->adminGet('radio/servers/new', [ServerController::class, 'create'], $manage);
