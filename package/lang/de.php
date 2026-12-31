@@ -294,4 +294,5 @@ return [
     'radio.stream.export.type.ad' => 'Werbung',
     'radio.stream.export.type.other' => 'Sonstiges',
     'log.radio.stream.export' => 'Verlauf eines Streams exportiert',
+    'radio.admin.origin' => 'Quelle',
 ];
