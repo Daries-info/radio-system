@@ -83,6 +83,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $bar = new PlayerBar($app);
         $register->setting(new Setting(PlayerBar::ENABLED, 'radio', 'bool', true));
         $register->setting(new Setting(PlayerBar::OPEN, 'radio', 'bool', true));
+        $register->setting(new Setting(PlayerBar::POLL, 'radio', 'int', 20, min: 10, max: 120));
         $register->get('radio/player', [PlayerController::class, 'show']);
         $register->hook('page.footer', static fn(): Html => new Html($bar->html()));
         $register->css('bar.css', when: $bar->shown(...));

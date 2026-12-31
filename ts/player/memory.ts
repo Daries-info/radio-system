@@ -6,6 +6,8 @@
  * @license Radio System License, see LICENSE.md
  */
 
+import type { Now } from './status.ts';
+
 export type Quality = 'normal' | 'low' | 'high';
 
 export const qualities: readonly Quality[] = ['normal', 'low', 'high'];
@@ -91,6 +93,20 @@ export class Memory {
       return null;
     }
     return this.clock() - time <= Memory.resumeSeconds * 1000 ? station : null;
+  }
+
+  /** The last answer about a station, so that the next page can show it at once. */
+  now(station: number): { at: number; now: Now } | null {
+    try {
+      const value = JSON.parse(this.read(this.session, `now:${station}`) ?? 'null') as { at?: unknown; now?: Now } | null;
+      return typeof value?.at === 'number' && value.now !== undefined ? { at: value.at, now: value.now } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  cacheNow(station: number, now: Now, at: number): void {
+    this.write(this.session, `now:${station}`, JSON.stringify({ at, now }));
   }
 
   /** Browsers throw if storage is blocked. */

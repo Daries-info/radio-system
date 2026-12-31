@@ -27,6 +27,9 @@ final class PlayerBar
     /** Setting: whether the bar starts open for a new visitor. */
     public const string OPEN = 'daries.radio-system.player_open';
 
+    /** Setting: seconds between two requests for the current title. */
+    public const string POLL = 'daries.radio-system.poll';
+
     private ?string $html = null;
 
     public function __construct(private readonly App $app) {}

@@ -104,4 +104,8 @@ return [
     'radio.status.error.address' => 'There is no usable server address. Check the stream address, the server address and the streams.',
     'radio.status.error.unreachable' => 'The server could not be reached or did not answer with a status page.',
     'radio.status.error.answer' => 'The answer of the server is not the status page of this kind of server.',
+    'radio.player.offline' => 'Off air at the moment',
+    'radio.player.listeners' => 'Listeners: {n}',
+    'setting.daries.radio-system.poll' => 'Seconds between two updates of the title',
+    'setting.daries.radio-system.poll.help' => 'Applies while a visitor listens. Without sound the player asks once a minute at most, a minimised player not at all.',
 ];

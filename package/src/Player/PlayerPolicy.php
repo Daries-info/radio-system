@@ -15,7 +15,7 @@ namespace Daries\Radio\Player;
 use Daries\Radio\Station\Station;
 
 /**
- * The page may load its own files only, plus audio from the servers of the stations.
+ * The page may load and ask its own website only, plus audio from the servers of the stations.
  * The policy of Forenkern allows foreign addresses without a port only.
  */
 final class PlayerPolicy
@@ -39,6 +39,8 @@ final class PlayerPolicy
             "style-src 'self'",
             "img-src 'self' data:",
             "font-src 'self'",
+            // The title of the station is asked for at the website itself.
+            "connect-src 'self'",
             \sprintf('media-src %s', $sources === [] ? "'none'" : implode(' ', array_keys($sources))),
             "base-uri 'none'",
             "form-action 'none'",

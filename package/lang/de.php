@@ -104,4 +104,8 @@ return [
     'radio.status.error.address' => 'Es gibt keine brauchbare Serveradresse. Prüfe Stream-Adresse, Serveradresse und Streams.',
     'radio.status.error.unreachable' => 'Der Server ist nicht erreichbar oder hat nicht mit einer Statusseite geantwortet.',
     'radio.status.error.answer' => 'Die Antwort des Servers ist nicht die Statusseite dieser Serverart.',
+    'radio.player.offline' => 'Zurzeit nicht auf Sendung',
+    'radio.player.listeners' => 'Hörer: {n}',
+    'setting.daries.radio-system.poll' => 'Sekunden zwischen zwei Aktualisierungen des Titels',
+    'setting.daries.radio-system.poll.help' => 'Gilt, während ein Besucher zuhört. Ohne Ton fragt der Player höchstens einmal je Minute, eingeklappt gar nicht.',
 ];

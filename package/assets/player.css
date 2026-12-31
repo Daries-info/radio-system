@@ -123,6 +123,40 @@ body.rs-player {
   display: inline;
 }
 
+.rs-track {
+  display: none;
+  grid-column: 1 / -1;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.rs-song {
+  overflow: hidden;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rs-count {
+  flex: none;
+}
+
+.has-track:not(.is-busy) .rs-track {
+  display: flex;
+}
+
+/* Still read out by screen readers. */
+.has-track:not(.is-busy) .rs-state {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
 .rs-pick select {
   width: auto;
   max-width: 14rem;
@@ -225,6 +259,15 @@ body.is-closed.is-on .rs-expand {
 .is-window .rs-state,
 .is-window .rs-details {
   grid-column: 1;
+}
+
+.is-window.has-track:not(.is-busy) .rs-track {
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.is-window .rs-song {
+  white-space: normal;
 }
 
 .is-window .rs-play {

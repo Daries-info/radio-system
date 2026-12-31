@@ -11,6 +11,7 @@ import { Channel } from './player/channel.ts';
 import { Controls } from './player/controls.ts';
 import { Engine, type State } from './player/engine.ts';
 import { Memory, type Quality } from './player/memory.ts';
+import { StatusPoller, type Mode, type Now } from './player/status.ts';
 
 /** What the page around the bar may call. */
 export interface PlayerApi {
@@ -29,10 +30,13 @@ class PlayerPage implements PlayerApi {
   private readonly memory: Memory;
   private readonly channel: Channel;
   private readonly engine: Engine;
+  private readonly poller: StatusPoller;
   private readonly audio = new Audio();
   private readonly base: string;
 
   private station: Station | undefined;
+  private now: Now | null = null;
+  private audible = false;
 
   constructor() {
     const data = document.body.dataset;
@@ -46,6 +50,20 @@ class PlayerPage implements PlayerApi {
       () => this.stop(),
     );
     this.engine = new Engine(this.audio, (state) => this.changed(state), () => this.stop());
+    this.poller = new StatusPoller(
+      {
+        fetch: (address, signal) =>
+          fetch(address, { headers: { Accept: 'application/json' }, signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) }),
+        clock: Date.now,
+        later: (run, milliseconds) => {
+          const timer = setTimeout(run, milliseconds);
+          return () => clearTimeout(timer);
+        },
+      },
+      this.memory,
+      Number(data['poll']) || 20,
+      (now) => this.heard(now),
+    );
   }
 
   run(): void {
@@ -100,11 +118,17 @@ class PlayerPage implements PlayerApi {
 
     setInterval(() => this.mark(), 5000);
     window.addEventListener('pagehide', () => this.suspend());
+    document.addEventListener('visibilitychange', () => {
+      // A hidden page does not ask, so it must not keep an old title on the lock screen.
+      this.announce();
+      this.follow();
+    });
     window.addEventListener('pageshow', (event) => {
       if (event.persisted) {
         this.channel.open();
         // Other pages may have changed the choices in the meantime.
         this.restore(this.memory.station);
+        this.follow();
         void this.resume();
       }
     });
@@ -123,6 +147,7 @@ class PlayerPage implements PlayerApi {
       this.controls.setClosed(closed);
       window.parent.postMessage({ radio: 'closed', closed }, location.origin);
     }
+    this.follow();
   }
 
   private select(id: number): boolean {
@@ -133,6 +158,7 @@ class PlayerPage implements PlayerApi {
     this.station = station;
     this.memory.station = station.id;
     this.show();
+    this.follow();
     return true;
   }
 
@@ -140,6 +166,40 @@ class PlayerPage implements PlayerApi {
     if (this.station !== undefined) {
       this.controls.show(this.catalog, this.station, this.memory.quality);
     }
+  }
+
+  /** Asks for the title of the chosen station as long as somebody can see or hear it. */
+  private follow(): void {
+    const station = this.station;
+    const target = station?.status ? { station: station.id, address: station.status } : null;
+    let mode: Mode = 'idle';
+    if (document.hidden) {
+      mode = 'off';
+    } else if (this.engine.wanted) {
+      mode = 'playing';
+    } else if (document.body.classList.contains('is-closed')) {
+      mode = 'off';
+    }
+    this.poller.follow(target, mode);
+  }
+
+  private heard(now: Now | null): void {
+    this.now = now;
+    this.controls.track(now);
+    this.announce();
+  }
+
+  /** What the system shows of the sound, for example on the lock screen. */
+  private announce(): void {
+    if (!this.audible || this.station === undefined || !('mediaSession' in navigator)) {
+      return;
+    }
+    const song = !document.hidden && this.now?.online === true && this.now.title !== '' ? this.now : null;
+    navigator.mediaSession.metadata = new MediaMetadata(
+      song === null
+        ? { title: this.station.title }
+        : { title: song.title, artist: song.artist || this.station.title, album: this.station.title },
+    );
   }
 
   private start(): void {
@@ -164,6 +224,7 @@ class PlayerPage implements PlayerApi {
     this.mark();
     this.engine.release();
     this.channel.close();
+    this.poller.stop();
   }
 
   /** Goes on where this tab was a moment ago, unless another one plays by now. */
@@ -185,12 +246,11 @@ class PlayerPage implements PlayerApi {
   }
 
   private changed(state: State): void {
+    this.audible = state === 'playing';
     if (state === 'playing') {
       this.channel.claim();
       this.mark();
-      if (this.station !== undefined && 'mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({ title: this.station.title });
-      }
+      this.announce();
     } else if (state === 'blocked' || state === 'failed') {
       this.channel.release();
       if (state === 'failed') {
@@ -198,6 +258,7 @@ class PlayerPage implements PlayerApi {
       }
     }
     this.controls.render(state, this.engine.wanted);
+    this.follow();
   }
 
   private volume(): void {
@@ -214,6 +275,7 @@ class PlayerPage implements PlayerApi {
     this.memory.setClosed(closed);
     this.controls.setClosed(closed);
     window.parent.postMessage({ radio: 'closed', closed }, location.origin);
+    this.follow();
   }
 
   /** The bar goes on until the window says that it plays. */
