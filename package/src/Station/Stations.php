@@ -38,6 +38,12 @@ final readonly class Stations
         return array_values(array_filter($this->all(), static fn(Station $station): bool => $station->visibleTo($user)));
     }
 
+    /** @return list<Station> active stations whose server can be asked for title and listeners */
+    public function withStatus(): array
+    {
+        return array_values(array_filter($this->all(), static fn(Station $station): bool => $station->active && $station->source->hasStatus()));
+    }
+
     public function activeCount(): int
     {
         return $this->db->count('SELECT COUNT(*) FROM {radio_stations} WHERE active = 1');

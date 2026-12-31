@@ -16,4 +16,13 @@ enum SourceType: string
 {
     /** Stream addresses entered by hand. */
     case Url = 'url';
+    case Shoutcast2 = 'shoutcast2';
+    case Shoutcast1 = 'shoutcast1';
+    case Icecast = 'icecast';
+
+    /** Whether the server can tell title and listeners. */
+    public function hasStatus(): bool
+    {
+        return $this !== self::Url;
+    }
 }

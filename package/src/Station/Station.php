@@ -41,6 +41,9 @@ final readonly class Station
         public int $sort,
         public int $createdAt,
         public int $updatedAt,
+        public string $statusUrl = '',
+        public string $statusStreams = '',
+        public bool $showListeners = false,
     ) {}
 
     /**
@@ -66,6 +69,9 @@ final readonly class Station
             (int)($row['sort'] ?? 0),
             (int)($row['created_at'] ?? 0),
             (int)($row['updated_at'] ?? 0),
+            (string)($row['status_url'] ?? ''),
+            (string)($row['status_streams'] ?? ''),
+            (bool)($row['show_listeners'] ?? false),
         );
     }
 
