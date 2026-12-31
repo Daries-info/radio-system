@@ -75,6 +75,7 @@ final readonly class Stations
             // Another stream may use the same ids.
             $this->db->query('UPDATE {radio_plays} SET remote_id = NULL WHERE station_id = ?', [$station->id]);
             $this->db->delete('radio_status', ['station_id' => $station->id]);
+            $this->db->delete('radio_dj_stations', ['station_id' => $station->id]);
         });
     }
 
