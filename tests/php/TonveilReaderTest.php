@@ -112,7 +112,7 @@ final class TonveilReaderTest extends TonveilTestCase
 
             self::assertSame([true, ''], [$this->read($number * 10)->online, $this->read($number * 10)->title]);
         }
-        new TonveilHistory($this->db)->save($this->station, [], $this->now);
+        $this->catchUp();
         self::assertSame([], $this->plays());
         self::assertSame(0, $this->db->count('SELECT COUNT(*) FROM {radio_songs}'));
     }
@@ -180,6 +180,19 @@ final class TonveilReaderTest extends TonveilTestCase
 
         $this->catchUp();
         self::assertSame(['Band - New', 'Band - Old'], $this->plays());
+    }
+
+    public function testAWindowWithMoreTitlesThanOneAnswerHolds(): void
+    {
+        $this->stations->save($this->station->id, ['history_days' => 1]);
+        $this->tell($this->answer([]), array_map(
+            fn(int $number): array => $this->entry($number, 'Band', 'Song ' . $number, 30 + (600 - $number) * 10),
+            range(600, 1),
+        ));
+
+        $this->catchUp();
+
+        self::assertSame(600, $this->db->count('SELECT COUNT(*) FROM {radio_plays} WHERE station_id = ?', [$this->station->id]));
     }
 
     public function testNeverFurtherThanTheTitlesAreKept(): void
