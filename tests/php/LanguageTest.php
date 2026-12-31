@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace Daries\Radio\Tests;
 
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Source\SourceError;
+use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Status\History;
@@ -31,6 +33,15 @@ final class LanguageTest extends TestCase
         $keys = $this->keys('en');
         foreach (AddressError::cases() as $error) {
             self::assertContains($error->value, $keys);
+        }
+        foreach (SourceType::cases() as $source) {
+            self::assertContains(\sprintf('radio.source.%s', $source->value), $keys);
+        }
+        foreach (SourceError::cases() as $error) {
+            self::assertContains(\sprintf('radio.status.error.%s', $error->value), $keys);
+        }
+        foreach (['online', 'offline', 'unknown'] as $state) {
+            self::assertContains(\sprintf('radio.status.%s', $state), $keys);
         }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);

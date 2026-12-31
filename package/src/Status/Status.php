@@ -30,6 +30,16 @@ final readonly class Status
         public ?SourceError $error = null,
     ) {}
 
+    /** "online", "offline" or "unknown". */
+    public function state(): string
+    {
+        return match ($this->online) {
+            true => 'online',
+            false => 'offline',
+            null => 'unknown',
+        };
+    }
+
     /** "Artist - Title", or the title alone. */
     public function song(): string
     {
