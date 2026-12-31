@@ -1,0 +1,68 @@
+name: Bug report
+description: Something does not work as described
+labels: ["Bug", "Needs Triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not include API keys, passwords or personal data.** This page is public.
+  - type: input
+    id: version
+    attributes:
+      label: Version of the Radio System
+      description: Shown in the admin panel under the installed packages.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: forenkern
+    attributes:
+      label: Versions of Forenkern and PHP
+      placeholder: "Forenkern 1.0.16, PHP 8.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Installation or update
+        - Admin panel
+        - Player or viewer
+        - Radio server connection (Tonveil, Shoutcast, Icecast)
+        - Schedule, wishbox or charts
+        - Translation
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The steps which lead to the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: "The lines around the problem, for example from the Forenkern logs in `storage/logs`. Remove keys and passwords."
+      render: text
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: "Anything which may matter: browser, radio server and its version, database."
