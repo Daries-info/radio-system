@@ -295,4 +295,5 @@ return [
     'radio.stream.export.type.other' => 'Sonstiges',
     'log.radio.stream.export' => 'Verlauf eines Streams exportiert',
     'radio.admin.origin' => 'Quelle',
+    'admin.section.radio' => 'Radio-System',
 ];

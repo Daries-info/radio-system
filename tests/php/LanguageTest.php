@@ -96,6 +96,7 @@ final class LanguageTest extends TestCase
             'radio.server.delete_confirm_stations',
             'task.daries.radio-system.servers',
             'permcat.radio',
+            'admin.section.radio',
             'settings.group.radio',
             \sprintf('setting.%s', PlayerBar::ENABLED),
             \sprintf('setting.%s', PlayerBar::OPEN),

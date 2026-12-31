@@ -6,7 +6,7 @@ The package is in early development.
 
 ## Features
 
-- Stations with name, description, colour and order, managed in the admin panel under Content
+- Stations with name, description, colour and order, managed in the admin panel under Radio system; the list shows where each one comes from
 - A stream address per station, with optional addresses for saving data and for high quality
 - Visibility per station (everyone, members, guests or selected groups), in addition to the right to see radio stations
 - Overview at `radio` and a page per station; with a single visible station `radio` leads straight to it
@@ -17,7 +17,7 @@ The package is in early development.
 - History of the played titles and numbers of listeners per hour, kept for a set time
 - Current title and the last ten on the page of a station, updated without reloading, and a page with the history of the last days; the earlier titles and that page can be switched off per station
 - The radio as start page, its pages to assign boxes to, and the current listeners in the statistics box
-- Tonveil servers, managed in the admin panel under Content: connection, version, role and rights of the API key
+- Tonveil servers, managed in the admin panel under Radio system: connection, version, role and rights of the API key
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
 - User interface in English and German
