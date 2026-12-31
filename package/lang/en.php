@@ -116,5 +116,5 @@ return [
     'radio.player.offline' => 'Off air at the moment',
     'radio.player.listeners' => 'Listeners: {n}',
     'setting.daries.radio-system.poll' => 'Seconds between two updates of the title',
-    'setting.daries.radio-system.poll.help' => 'Applies while a visitor listens. Without sound the player asks once a minute at most, a minimised player not at all.',
+    'setting.daries.radio-system.poll.help' => 'Applies while a visitor listens and on the page of a station. Without sound the player asks once a minute at most, a minimised player not at all.',
 ];

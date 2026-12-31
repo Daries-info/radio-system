@@ -116,5 +116,5 @@ return [
     'radio.player.offline' => 'Zurzeit nicht auf Sendung',
     'radio.player.listeners' => 'Hörer: {n}',
     'setting.daries.radio-system.poll' => 'Sekunden zwischen zwei Aktualisierungen des Titels',
-    'setting.daries.radio-system.poll.help' => 'Gilt, während ein Besucher zuhört. Ohne Ton fragt der Player höchstens einmal je Minute, eingeklappt gar nicht.',
+    'setting.daries.radio-system.poll.help' => 'Gilt, während ein Besucher zuhört, und auf der Senderseite. Ohne Ton fragt der Player höchstens einmal je Minute, eingeklappt gar nicht.',
 ];

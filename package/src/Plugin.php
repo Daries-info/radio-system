@@ -93,6 +93,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->css('bar.css', when: $bar->shown(...));
         // The play button of a station needs the script without a bar too.
         $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || RadioPage::of($app)->station);
+        $register->js('js/station.js', when: static fn(): bool => RadioPage::of($app)->station);
     }
 
     /** Titles and listeners of the servers of the stations. */
