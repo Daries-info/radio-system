@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
+use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
@@ -46,6 +47,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->get('radio', [StationController::class, 'index']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
+        $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
         $register->css('radio.css', when: static fn(): bool => $app->request->path === 'radio' || str_starts_with($app->request->path, 'radio/'));
 
