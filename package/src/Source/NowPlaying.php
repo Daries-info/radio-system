@@ -21,6 +21,9 @@ final readonly class NowPlaying
         public string $artist = '',
         public string $title = '',
         public ?int $listeners = null,
+        /** The DJ on air, only Tonveil tells it. */
+        public string $djId = '',
+        public string $djName = '',
     ) {}
 
     /**

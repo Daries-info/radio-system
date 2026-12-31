@@ -171,3 +171,17 @@
 .rs-kick select {
   width: auto;
 }
+
+.rs-dj {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rs-dj[hidden] {
+  display: none;
+}
+
+.rs-dj-avatar {
+  display: flex;
+}

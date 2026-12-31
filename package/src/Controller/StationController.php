@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller;
 
+use Daries\Radio\Dj\OnAirDj;
 use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Station\Playlist;
 use Daries\Radio\Station\Quality;
@@ -90,6 +91,7 @@ final class StationController extends Controller
             'playable' => $visible && $playable,
             'externalOnly' => !$playable && $station->addresses() !== [],
             'status' => $station->source->hasStatus() ? $status : null,
+            'dj' => new OnAirDj($this->app)->of($station, $status),
             // A preview must not ask: radio/now answers those only who see the station.
             'live' => $visible && $station->source->hasStatus(),
             'plays' => NowPayload::plays($plays, new PlayTimes($this->app->timezone, $now)->of(...)),

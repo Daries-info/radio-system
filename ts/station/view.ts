@@ -6,13 +6,15 @@
  * @license Radio System License, see LICENSE.md
  */
 
-import type { Play, Recent } from './recent.ts';
+import type { Dj, Play, Recent } from './recent.ts';
 
 export class StationView {
   private readonly panel: HTMLElement;
   private readonly list: HTMLElement | null;
   private readonly empty: HTMLElement | null;
   private shown = false;
+  /** The avatar of the DJ which was written last, the browser rewrites the markup. */
+  private avatar: string | null = null;
 
   constructor(document: Document, panel: HTMLElement) {
     this.panel = panel;
@@ -27,6 +29,7 @@ export class StationView {
     }
     this.shown = true;
     this.write('.rs-song', this.song(answer));
+    this.dj(answer?.dj ?? null);
     const listeners = answer?.listeners ?? null;
     this.write('.rs-count', listeners === null ? '' : this.text('Listeners').replace('{n}', String(listeners)));
     if (answer?.plays) {
@@ -40,6 +43,29 @@ export class StationView {
     }
     const song = answer?.online === true && answer.title !== '' ? [answer.artist, answer.title].filter(Boolean).join(' - ') : '';
     return song || this.text('Unknown');
+  }
+
+  private dj(dj: Dj | null): void {
+    const line = this.panel.querySelector<HTMLElement>('.rs-dj');
+    if (line === null) {
+      return;
+    }
+    line.hidden = dj === null;
+    if (dj === null) {
+      return;
+    }
+    const avatar = line.querySelector('.rs-dj-avatar');
+    // HTML of the website itself, from the same request as the page.
+    if (avatar !== null && this.avatar !== dj.avatar) {
+      avatar.innerHTML = this.avatar = dj.avatar;
+    }
+    const link = line.querySelector('.rs-dj-name');
+    if (dj.url === '') {
+      link?.removeAttribute('href');
+    } else {
+      link?.setAttribute('href', dj.url);
+    }
+    this.write('.rs-dj-name', dj.name);
   }
 
   private plays(plays: Play[]): void {

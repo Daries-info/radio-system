@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller;
 
+use Daries\Radio\Dj\OnAirDj;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
@@ -47,7 +48,9 @@ final class NowController extends Controller
         $now = time();
         [$status, $plays] = new StationNews($this->app->db)->read($station, $now);
 
-        return $this->answer(NowPayload::recent($station, $status, $plays, new PlayTimes($this->app->timezone, $now)->of(...)));
+        $dj = new OnAirDj($this->app)->of($station, $status);
+
+        return $this->answer(NowPayload::recent($station, $status, $plays, new PlayTimes($this->app->timezone, $now)->of(...), $dj));
     }
 
     /** The station, after its server was asked if it is due. Null if the visitor may not ask for it. */

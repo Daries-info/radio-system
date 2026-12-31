@@ -13,7 +13,16 @@ export interface Play {
   song: string;
 }
 
+export interface Dj {
+  name: string;
+  /** Empty without a profile to link to. */
+  url: string;
+  /** HTML of the avatar as the website renders it, empty without a member. */
+  avatar: string;
+}
+
 export interface Recent extends Now {
+  dj: Dj | null;
   /** Null if the station does not show a history. */
   plays: Play[] | null;
 }
@@ -22,9 +31,10 @@ export class RecentAnswer {
   /** Takes only what has the expected type. */
   static read(data: unknown): Recent {
     const now = StatusPoller.read(data);
-    const plays = (data as Record<string, unknown>)['plays'];
+    const { plays, dj } = data as Record<string, unknown>;
     return {
       ...now,
+      dj: RecentAnswer.dj(dj),
       plays: Array.isArray(plays)
         ? plays.flatMap((play: unknown) => {
             const { time, song } = (play ?? {}) as Record<string, unknown>;
@@ -32,6 +42,11 @@ export class RecentAnswer {
           })
         : null,
     };
+  }
+
+  private static dj(data: unknown): Dj | null {
+    const { name, url, avatar } = (data ?? {}) as Record<string, unknown>;
+    return typeof name === 'string' && typeof url === 'string' && typeof avatar === 'string' ? { name, url, avatar } : null;
   }
 }
 

@@ -422,4 +422,5 @@ return [
     'radio.dj.error.unknown' => 'The server did not confirm the change. Please save the password again in a moment.',
     'radio.dj.error.missing' => 'Your account does not exist on the server any more. Please tell the team.',
     'radio.dj.error.refused' => 'The server refused the user name or password.',
+    'radio.dj.on_air' => 'Live with',
 ];
