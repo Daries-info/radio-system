@@ -115,7 +115,9 @@ final class StationController extends Controller
     {
         $form = $this->form($station)->read($this->request);
         $audience = Audience::read($form);
-        foreach (Quality::cases() as $quality) {
+        // The addresses and the source of a stream come from Tonveil.
+        $linked = $station?->source === SourceType::Tonveil;
+        foreach ($linked ? [] : Quality::cases() as $quality) {
             $field = \sprintf('url_%s', $quality->value);
             $address = (string)$form->get($field);
             $error = $address === '' ? null : StreamAddress::error($address);
@@ -123,10 +125,10 @@ final class StationController extends Controller
                 $form->error($field, t($error->value));
             }
         }
-        $source = SourceType::tryFrom((string)$form->get('source')) ?? SourceType::Url;
-        $server = (string)$form->get('status_url');
-        $streams = StatusAddress::streams($source, (string)$form->get('status_streams'));
-        if ($source->hasStatus()) {
+        $source = $linked ? SourceType::Tonveil : SourceType::tryFrom((string)$form->get('source')) ?? SourceType::Url;
+        $server = $linked ? '' : (string)$form->get('status_url');
+        $streams = $linked ? [] : StatusAddress::streams($source, (string)$form->get('status_streams'));
+        if (!$linked && $source->hasStatus()) {
             if ($server !== '' && !StatusAddress::isServer($server)) {
                 $form->error('status_url', t('radio.admin.status_url_invalid'));
             }
@@ -143,12 +145,6 @@ final class StationController extends Controller
             'title' => $title,
             'description' => (string)$form->get('description'),
             'color' => strtolower((string)$form->get('color')),
-            'url_normal' => (string)$form->get('url_normal'),
-            'url_low' => (string)$form->get('url_low'),
-            'url_high' => (string)$form->get('url_high'),
-            'source' => $source->value,
-            'status_url' => $server,
-            'status_streams' => implode(',', $streams ?? []),
             'show_listeners' => (int)$form->get('show_listeners'),
             'show_history' => (int)$form->get('show_history'),
             'history_days' => (int)$form->get('history_days'),
@@ -156,9 +152,19 @@ final class StationController extends Controller
             'sort' => (int)$form->get('sort'),
             'active' => (int)$form->get('active'),
         ];
+        if (!$linked) {
+            $data += [
+                'url_normal' => (string)$form->get('url_normal'),
+                'url_low' => (string)$form->get('url_low'),
+                'url_high' => (string)$form->get('url_high'),
+                'source' => $source->value,
+                'status_url' => $server,
+                'status_streams' => implode(',', $streams ?? []),
+            ];
+        }
         $this->stations->save($station?->id, $data);
         // After saving: a request which is under way with the old settings loses its reservation too.
-        if ($station !== null && $this->asksElsewhere($station, $data)) {
+        if ($station !== null && !$linked && $this->asksElsewhere($station, $data)) {
             $this->statuses->forget($station->id);
         }
         $this->app->adminLog->add($station === null ? 'radio.station.create' : 'radio.station.update', $title);
@@ -172,19 +178,11 @@ final class StationController extends Controller
         $form = new Form()
             ->add('title', 'text', t('radio.admin.name'), $station->title ?? '', ['required' => true, 'max' => 100])
             ->add('description', 'textarea', t('radio.admin.description'), $station->description ?? '', ['max' => 1000, 'rows' => 4, 'help' => t('radio.admin.description_help')])
-            ->add('color', 'color', t('radio.admin.color'), $station->color ?? Station::DEFAULT_COLOR, ['required' => true])
-            ->add('url_normal', 'text', t('radio.admin.url_normal'), $station->urlNormal ?? '', ['required' => true, 'help' => t('radio.admin.url_help')] + $address)
-            ->add('url_low', 'text', t('radio.admin.url_low'), $station->urlLow ?? '', ['help' => t('radio.admin.url_optional')] + $address)
-            ->add('url_high', 'text', t('radio.admin.url_high'), $station->urlHigh ?? '', ['help' => t('radio.admin.url_optional')] + $address);
-
-        $sources = [];
-        foreach (SourceType::cases() as $source) {
-            $sources[$source->value] = t(\sprintf('radio.source.%s', $source->value));
+            ->add('color', 'color', t('radio.admin.color'), $station->color ?? Station::DEFAULT_COLOR, ['required' => true]);
+        if ($station?->source !== SourceType::Tonveil) {
+            $this->addresses($form, $station, $address);
         }
         $form
-            ->add('source', 'select', t('radio.admin.source'), ($station->source ?? SourceType::Url)->value, ['options' => $sources, 'help' => t('radio.admin.source_help')])
-            ->add('status_url', 'text', t('radio.admin.status_url'), $station->statusUrl ?? '', ['help' => t('radio.admin.status_url_help')] + $address)
-            ->add('status_streams', 'text', t('radio.admin.status_streams'), $station->statusStreams ?? '', ['max' => 250, 'help' => t('radio.admin.status_streams_help')])
             ->add('show_listeners', 'bool', t('radio.admin.show_listeners'), $station->showListeners ?? false)
             ->add('show_history', 'bool', t('radio.admin.show_history'), $station->showHistory ?? true, ['help' => t('radio.admin.show_history_help')])
             ->add('history_days', 'int', t('radio.admin.history_days'), $station->historyDays ?? 1, ['required' => true, 'min' => 1, 'max' => 3650, 'help' => t('radio.admin.history_days_help')]);
@@ -192,6 +190,31 @@ final class StationController extends Controller
         return Audience::fields($this->app, $form, $station->audience ?? 'all')
             ->add('sort', 'int', t('radio.admin.sort'), $station->sort ?? $this->stations->nextSort(), ['required' => true, 'min' => 0, 'max' => 999999, 'help' => t('radio.admin.sort_help')])
             ->add('active', 'bool', t('radio.admin.active'), $station->active ?? true);
+    }
+
+    /**
+     * Stream addresses and the server to ask, for stations without Tonveil.
+     *
+     * @param array<string, int|string> $address extras of an address field
+     */
+    private function addresses(Form $form, ?Station $station, array $address): void
+    {
+        $form
+            ->add('url_normal', 'text', t('radio.admin.url_normal'), $station->urlNormal ?? '', ['required' => true, 'help' => t('radio.admin.url_help')] + $address)
+            ->add('url_low', 'text', t('radio.admin.url_low'), $station->urlLow ?? '', ['help' => t('radio.admin.url_optional')] + $address)
+            ->add('url_high', 'text', t('radio.admin.url_high'), $station->urlHigh ?? '', ['help' => t('radio.admin.url_optional')] + $address);
+
+        $sources = [];
+        foreach (SourceType::cases() as $source) {
+            // Tonveil stations are made from a stream.
+            if ($source !== SourceType::Tonveil) {
+                $sources[$source->value] = t(\sprintf('radio.source.%s', $source->value));
+            }
+        }
+        $form
+            ->add('source', 'select', t('radio.admin.source'), ($station->source ?? SourceType::Url)->value, ['options' => $sources, 'help' => t('radio.admin.source_help')])
+            ->add('status_url', 'text', t('radio.admin.status_url'), $station->statusUrl ?? '', ['help' => t('radio.admin.status_url_help')] + $address)
+            ->add('status_streams', 'text', t('radio.admin.status_streams'), $station->statusStreams ?? '', ['max' => 250, 'help' => t('radio.admin.status_streams_help')]);
     }
 
     private function page(?Station $station, Form $form, int $status = 200): Response

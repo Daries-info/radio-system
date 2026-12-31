@@ -46,6 +46,10 @@ final readonly class Station
         public bool $showListeners = false,
         public bool $showHistory = true,
         public int $historyDays = 1,
+        /** Server and stream of a Tonveil station. */
+        public ?int $serverId = null,
+        public ?string $streamId = null,
+        public string $streamName = '',
     ) {}
 
     /**
@@ -76,6 +80,9 @@ final readonly class Station
             (bool)($row['show_listeners'] ?? false),
             (bool)($row['show_history'] ?? true),
             max(1, (int)($row['history_days'] ?? 1)),
+            isset($row['server_id']) ? (int)$row['server_id'] : null,
+            isset($row['stream_id']) ? (string)$row['stream_id'] : null,
+            (string)($row['stream_name'] ?? ''),
         );
     }
 

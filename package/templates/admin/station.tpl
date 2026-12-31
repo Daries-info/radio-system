@@ -13,6 +13,20 @@
         @endif
     </div>
     <p class="note">{{ icon('shield') }}<span>{{ t('radio.admin.audience_note') }}</span></p>
+    @if($station !== null && $station->streamId !== null)
+        <section class="panel narrow">
+            <h2>{{ t('radio.admin.stream') }}</h2>
+            <p>{{ t('radio.admin.stream_note', ['name' => $station->streamName]) }}</p>
+            <ul>
+                @foreach($station->addresses() as $quality => $address)
+                    <li>{{ t(sprintf('radio.quality.%s', $quality)) }}: <code>{{ $address }}</code></li>
+                @endforeach
+            </ul>
+            @if(can('daries.radio-system.server'))
+                <p><a class="btn" href="{{ url(sprintf('admin/radio/servers/%d/streams/%s', $station->serverId, $station->streamId)) }}">{{ icon('music') }}{{ t('radio.admin.stream_manage') }}</a></p>
+            @endif
+        </section>
+    @endif
     <form method="post" action="{{ url(sprintf('admin/radio/stations/%s', $station === null ? 'new' : $station->id)) }}" class="panel narrow">
         {{ csrf() }}
         @include('form', ['form' => $form])

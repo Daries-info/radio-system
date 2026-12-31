@@ -24,9 +24,11 @@ use Daries\Radio\Site\RadioPage;
 use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Status\Collector;
 use Daries\Radio\Status\History;
 use Daries\Radio\Status\StatusStore;
+use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
 use Daries\Radio\Tonveil\Servers;
@@ -163,7 +165,9 @@ final class Plugin implements \Forenkern\Package\Plugin
     {
         $manage = Server::MANAGE;
         $register->task('servers', 10, static function () use ($app): void {
-            new ServerCheck(new Servers($app->db), $app->crypto, new Transport())->due(time());
+            $servers = new Servers($app->db);
+            new ServerCheck($servers, $app->crypto, new Transport())->due(time());
+            new StreamSync(new Stations($app->db), $servers, new Clients($app->crypto, new Transport()))->all();
         });
         // Reads the stored results only, the overview must not wait for a server.
         $register->check(static function () use ($app, $manage): ?array {
@@ -198,7 +202,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->adminPost(\sprintf('%s/new', $path), [StreamController::class, 'store'], $manage);
         $register->adminGet(\sprintf('%s/{sid}', $path), [StreamController::class, 'edit'], $manage);
         $register->adminPost(\sprintf('%s/{sid}', $path), [StreamController::class, 'update'], $manage);
-        foreach (['start', 'stop', 'restart', 'delete'] as $action) {
+        foreach (['start', 'stop', 'restart', 'delete', 'adopt'] as $action) {
             $register->adminPost(\sprintf('%s/{sid}/%s', $path, $action), [StreamController::class, $action], $manage);
         }
     }

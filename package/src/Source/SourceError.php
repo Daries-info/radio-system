@@ -20,4 +20,8 @@ enum SourceError: string
     case Unreachable = 'unreachable';
     /** The answer is not the expected status page. */
     case Answer = 'answer';
+    /** The Tonveil server cannot be asked, see its page. */
+    case Server = 'server';
+    /** Tonveil has no such stream, or the key may not see it. */
+    case Stream = 'stream';
 }

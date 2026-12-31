@@ -92,6 +92,8 @@ final class LanguageTest extends TestCase
             'log.radio.stream.create',
             'log.radio.stream.update',
             'log.radio.stream.delete',
+            'radio.stream.delete_confirm_station',
+            'radio.server.delete_confirm_stations',
             'task.daries.radio-system.servers',
             'permcat.radio',
             'settings.group.radio',

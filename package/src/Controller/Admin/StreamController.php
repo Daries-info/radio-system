@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Station\Station;
+use Daries\Radio\Station\Stations;
+use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerCheck;
@@ -31,7 +34,7 @@ use Forenkern\View\Form;
 
 use function Forenkern\t;
 
-/** List, create, change, start, stop and delete streams. */
+/** List, create, change, start, stop and delete streams, and make stations of them. */
 final class StreamController extends Controller
 {
     private const string SERVERS = 'admin/radio/servers';
@@ -40,6 +43,9 @@ final class StreamController extends Controller
     private const array CODES = ['conflict', 'port_in_use', 'port_range_exhausted', 'validation_failed', 'not_found'];
 
     private Servers $servers { get => new Servers($this->app->db); }
+    private Stations $stations { get => new Stations($this->app->db); }
+    private Clients $clients { get => new Clients($this->app->crypto, new Transport()); }
+    private StreamSync $sync { get => new StreamSync($this->stations, $this->servers, $this->clients); }
 
     public function index(int $id): Response
     {
@@ -143,6 +149,7 @@ final class StreamController extends Controller
             return $this->refused($server, $stream, $form, $changes, $e);
         }
         $this->app->adminLog->add('radio.stream.update', $stream->name);
+        $this->follow($server, $stream);
 
         return $this->redirect($this->path($server, $stream->id), t('saved'));
     }
@@ -177,8 +184,36 @@ final class StreamController extends Controller
             return $this->redirect($this->path($server), $this->message($server, $e), 'error');
         }
         $this->app->adminLog->add('radio.stream.delete', $stream->name);
+        $station = $this->stations->ofStream($server->id, $stream->id);
+        if ($station !== null) {
+            $this->stations->detach($station);
+        }
 
         return $this->redirect($this->path($server), t('deleted'));
+    }
+
+    public function adopt(int $id, string $sid): Response
+    {
+        $server = $this->server($id);
+        if ($server instanceof Response) {
+            return $server;
+        }
+        $this->need($this->app->user->can(Station::MANAGE));
+        try {
+            $stream = $this->api($server)->find($sid);
+        } catch (TonveilException $e) {
+            return $this->redirect($this->path($server), $this->message($server, $e), 'error');
+        }
+        // A stream has one station only.
+        $station = $this->stations->ofStream($server->id, $stream->id);
+        if ($station === null) {
+            $new = $this->sync->adopt($server, $stream);
+            $this->app->adminLog->add('radio.station.create', $stream->name);
+
+            return $this->redirect(\sprintf('admin/radio/stations/%d', $new), t('radio.stream.adopted'));
+        }
+
+        return $this->redirect(\sprintf('admin/radio/stations/%d', $station->id));
     }
 
     /** @param 'start'|'stop'|'restart' $action */
@@ -201,10 +236,27 @@ final class StreamController extends Controller
             return $this->redirect($this->path($server), $this->message($server, $e), 'error');
         }
         $this->app->adminLog->add(\sprintf('radio.stream.%s', $action), $stream->name);
+        // A restart applies new ports.
+        if ($action !== 'stop' && $this->stations->ofStream($server->id, $stream->id) !== null) {
+            try {
+                $this->follow($server, $api->find($stream->id));
+            } catch (TonveilException) {
+                // The regular check catches up.
+            }
+        }
 
         return $status->lastError !== ''
             ? $this->redirect($this->path($server, $stream->id), $status->lastError, 'error')
             : $this->redirect($this->path($server, $stream->id), t(\sprintf('radio.stream.done.%s', $action)));
+    }
+
+    /** Brings the station of the stream in line, if there is one. */
+    private function follow(Server $server, Stream $stream): void
+    {
+        $station = $this->stations->ofStream($server->id, $stream->id);
+        if ($station !== null) {
+            $this->sync->apply($station, $server, $stream);
+        }
     }
 
     /** The server, or the way to its page while it cannot be asked. */
@@ -219,7 +271,7 @@ final class StreamController extends Controller
 
     private function api(Server $server): StreamsApi
     {
-        return new StreamsApi(new Clients($this->app->crypto, new Transport())->for($server));
+        return new StreamsApi($this->clients->for($server));
     }
 
     private function canCreate(Server $server): bool
@@ -339,6 +391,8 @@ final class StreamController extends Controller
             'form' => $form,
             'state' => $state,
             'problem' => $problem,
+            'station' => $stream === null ? null : $this->stations->ofStream($server->id, $stream->id),
+            'mayAdopt' => $this->app->user->can(Station::MANAGE),
         ], $status);
     }
 

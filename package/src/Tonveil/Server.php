@@ -45,6 +45,10 @@ final readonly class Server
         public ?TonveilError $error,
         public string $revision,
         public int $updatedAt,
+        /** Whether listeners get the streams over HTTPS. */
+        public bool $streamHttps = true,
+        /** No requests for titles before then, after the server could not be reached. */
+        public int $retryAt = 0,
     ) {}
 
     /** @param array<string, mixed> $row */
@@ -75,6 +79,8 @@ final readonly class Server
             TonveilError::tryFrom((string)($row['error'] ?? '')),
             (string)($row['revision'] ?? ''),
             (int)($row['updated_at'] ?? 0),
+            (bool)($row['stream_https'] ?? true),
+            (int)($row['retry_at'] ?? 0),
         );
     }
 

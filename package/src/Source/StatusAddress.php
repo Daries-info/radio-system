@@ -37,7 +37,7 @@ final class StatusAddress
             static fn(string $stream): bool => $stream !== '',
         )));
         $valid = static fn(string $stream): bool => match ($type) {
-            SourceType::Url => true,
+            SourceType::Url, SourceType::Tonveil => true,
             SourceType::Shoutcast2 => preg_match('/^[1-9]\d{0,2}\z/', $stream) === 1,
             SourceType::Shoutcast1 => preg_match('/^[1-9]\d{0,4}\z/', $stream) === 1 && (int)$stream <= 65535,
             SourceType::Icecast => preg_match('~^/[^\s\p{C}?#\\\\]{0,100}\z~u', $stream) === 1,

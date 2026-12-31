@@ -13,7 +13,11 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\HostName;
+use Daries\Radio\Station\Station;
+use Daries\Radio\Station\Stations;
+use Daries\Radio\Station\StreamSync;
 use Daries\Radio\Tonveil\Certificate;
+use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerAddress;
 use Daries\Radio\Tonveil\ServerCheck;
@@ -38,6 +42,7 @@ final class ServerController extends Controller
     private Servers $servers { get => new Servers($this->app->db); }
 
     private ServerCheck $check { get => new ServerCheck($this->servers, $this->app->crypto, new Transport()); }
+    private Stations $stations { get => new Stations($this->app->db); }
 
     public function index(): Response
     {
@@ -91,6 +96,7 @@ final class ServerController extends Controller
     public function check(int $id): Response
     {
         $this->check->run($this->found($this->servers->find($id)), time());
+        $this->sync($id);
 
         return $this->redirect($this->path($id), t('radio.server.checked_done'));
     }
@@ -114,6 +120,9 @@ final class ServerController extends Controller
     public function delete(int $id): Response
     {
         $server = $this->found($this->servers->find($id));
+        foreach ($this->stations->ofServer($server->id) as $station) {
+            $this->stations->detach($station);
+        }
         $this->servers->delete($server->id);
         $this->app->adminLog->add('radio.server.delete', $server->name);
 
@@ -148,7 +157,10 @@ final class ServerController extends Controller
         }
 
         $name = (string)$form->get('name');
-        $data = ['name' => $name, 'host' => $address->host, 'port' => $address->port, 'public_host' => $public];
+        $data = [
+            'name' => $name, 'host' => $address->host, 'port' => $address->port, 'public_host' => $public,
+            'stream_https' => (int)$form->get('stream_https'),
+        ];
         if ($key !== '') {
             $data['api_key'] = $this->app->crypto->encrypt($key);
         }
@@ -166,6 +178,8 @@ final class ServerController extends Controller
         if ($reset && $saved !== null) {
             $this->check->run($saved, time());
         }
+        // The addresses for listeners depend on the settings of the server.
+        $this->sync($id);
 
         return $this->redirect($this->path($id), t('saved'));
     }
@@ -178,6 +192,7 @@ final class ServerController extends Controller
                 'required' => true, 'max' => 300, 'placeholder' => 'radio.example.org:9443', 'help' => t('radio.server.address_help'),
             ])
             ->add('public_host', 'text', t('radio.server.public_host'), $server->publicHost ?? '', ['max' => 253, 'help' => t('radio.server.public_host_help')])
+            ->add('stream_https', 'bool', t('radio.server.stream_https'), $server->streamHttps ?? true, ['help' => t('radio.server.stream_https_help')])
             // "new-password": otherwise the browser may fill in the password of the administrator.
             ->add('key', 'password', t('radio.server.key'), '', [
                 'required' => $server === null, 'autocomplete' => 'new-password',
@@ -193,7 +208,19 @@ final class ServerController extends Controller
             'pending' => $server === null ? null : Certificate::fromPem($server->pendingCertificate),
             'certificate' => $server === null ? null : Certificate::fromPem($server->certificate),
             'minimum' => ServerCheck::MINIMUM_VERSION,
+            'stations' => $server === null ? [] : array_map(
+                static fn(Station $station): string => $station->title,
+                $this->stations->ofServer($server->id),
+            ),
         ], $status);
+    }
+
+    private function sync(int $id): void
+    {
+        $server = $this->servers->find($id);
+        if ($server !== null) {
+            new StreamSync($this->stations, $this->servers, new Clients($this->app->crypto, new Transport()))->server($server);
+        }
     }
 
     private function path(int $id): string

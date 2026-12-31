@@ -8,6 +8,18 @@
             <a class="back" href="{{ url($base) }}">{{ icon('arrow-left', 16) }}{{ t('radio.streams') }}</a>
             <h1>{{ $stream === null ? t('radio.stream.new') : $stream->name }}</h1>
         </div>
+        @if($stream !== null && $mayAdopt)
+            <div class="row">
+                @if($station === null)
+                    <form method="post" action="{{ url(sprintf('%s/%s/adopt', $base, $stream->id)) }}">
+                        {{ csrf() }}
+                        <button class="btn btn-main">{{ icon('plus') }}{{ t('radio.stream.adopt') }}</button>
+                    </form>
+                @else
+                    <a class="btn" href="{{ url(sprintf('admin/radio/stations/%d', $station->id)) }}">{{ icon('external-link') }}{{ t('radio.stream.station') }}</a>
+                @endif
+            </div>
+        @endif
     </div>
 
     @if($problem !== null)
@@ -62,7 +74,7 @@
         @if($stream !== null)
             <section class="panel narrow danger-zone">
                 <h2>{{ t('delete') }}</h2>
-                <form method="post" action="{{ url(sprintf('%s/%s/delete', $base, $stream->id)) }}" data-confirm="{{ t('radio.stream.delete_confirm', ['name' => $stream->name]) }}">
+                <form method="post" action="{{ url(sprintf('%s/%s/delete', $base, $stream->id)) }}" data-confirm="{{ $station === null ? t('radio.stream.delete_confirm', ['name' => $stream->name]) : t('radio.stream.delete_confirm_station', ['name' => $stream->name, 'station' => $station->title]) }}">
                     {{ csrf() }}
                     <button class="btn btn-danger">{{ t('delete') }}</button>
                 </form>
