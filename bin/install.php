@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/TestInstallation.php';
+require __DIR__ . '/TestTonveil.php';
 
 if (PHP_SAPI !== 'cli' || !isset($argv[1])) {
     fwrite(STDERR, "Usage: php8.4 bin/install.php /path/to/forenkern [--remove]\n");
@@ -21,6 +22,8 @@ if (PHP_SAPI !== 'cli' || !isset($argv[1])) {
 }
 $root = rtrim($argv[1], '/');
 try {
+    // Read now: the installation gives up the rights of root.
+    $tonveil = TestTonveil::content();
     $installation = new TestInstallation($root);
     if (($argv[2] ?? '') === '--remove') {
         echo $installation->remove(), "\n";
@@ -32,5 +35,13 @@ try {
     exit(1);
 }
 // Own process: after an update this one still has the old code of the package loaded.
-passthru(\sprintf('%s %s %s', escapeshellarg(PHP_BINARY), escapeshellarg(\sprintf('%s/demo-data.php', __DIR__)), escapeshellarg($root)), $status);
-exit($status);
+$command = [PHP_BINARY, \sprintf('%s/demo-data.php', __DIR__), $root];
+$environment = $tonveil === '' ? null : ['RADIO_TEST_TONVEIL' => '-'] + getenv();
+$process = proc_open($command, [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR], $pipes, null, $environment);
+if ($process === false) {
+    fwrite(STDERR, "The demo data cannot be added.\n");
+    exit(1);
+}
+fwrite($pipes[0], $tonveil);
+fclose($pipes[0]);
+exit(proc_close($process));

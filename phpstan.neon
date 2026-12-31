@@ -9,6 +9,8 @@ parameters:
         - bin/install.php
         - bin/TestInstallation.php
         - bin/demo-data.php
+        - bin/DemoServers.php
+        - bin/TestTonveil.php
     scanDirectories:
         - .cache/forenkern/upload/core/src
     scanFiles:

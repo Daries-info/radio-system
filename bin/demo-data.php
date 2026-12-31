@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Adds demo stations to a test installation. Missing ones are added again, existing
+ * Adds demo stations and Tonveil servers to a test installation. Missing ones are added again, existing
  * ones stay as they are; those without an older history get a made-up one.
  * Development only, not part of the package.
  *
@@ -9,6 +9,7 @@
  *
  * RADIO_TEST_STREAM=https://host:port adds a station which plays bin/test-stream.ts.
  * With RADIO_TEST_STATUS=http://127.0.0.1:port as well, stations for its status pages follow.
+ * RADIO_TEST_TONVEIL=/path/to/credentials.json connects the local test Tonveil, - reads standard input.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -25,6 +26,8 @@ use Forenkern\App;
 use Forenkern\User\Groups;
 
 require __DIR__ . '/TestInstallation.php';
+require __DIR__ . '/TestTonveil.php';
+require __DIR__ . '/DemoServers.php';
 
 /** Stations in all the states and variants the pages have to cope with. */
 final class DemoData
@@ -50,7 +53,7 @@ final class DemoData
 
     public function __construct(private readonly App $app) {}
 
-    public function run(): string
+    public function run(?TestTonveil $tonveil): string
     {
         // Forenkern only logs a package which cannot start.
         if (!$this->app->packages->has(self::ID) || isset($this->app->packages->errors[self::ID]) || !class_exists(Stations::class)) {
@@ -92,7 +95,9 @@ final class DemoData
             }
         }
 
-        return \sprintf('Added %d demo stations and the history of %d.', $added, $filled);
+        $servers = new DemoServers($this->app)->run($tonveil);
+
+        return \sprintf('Added %d demo stations, the history of %d and %d servers.', $added, $filled, $servers);
     }
 
     /** Three days of titles, more than some stations show. False if there is an older history. */
@@ -263,7 +268,9 @@ if (PHP_SAPI !== 'cli' || !isset($argv[1])) {
     exit(1);
 }
 try {
-    echo new DemoData(new TestInstallation(rtrim($argv[1], '/'))->app)->run(), "\n";
+    $content = TestTonveil::content();
+    $app = new TestInstallation(rtrim($argv[1], '/'))->app;
+    echo new DemoData($app)->run(TestTonveil::parse($content)), "\n";
 } catch (Throwable $e) {
     fwrite(STDERR, \sprintf("%s\n", $e->getMessage()));
     exit(1);
