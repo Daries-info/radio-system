@@ -25,4 +25,13 @@ enum SourceType: string
     {
         return $this !== self::Url;
     }
+
+    /** Null if the server cannot be asked. */
+    public function source(): ?StationSource
+    {
+        return match ($this) {
+            self::Shoutcast2 => new Shoutcast2Source(),
+            default => null,
+        };
+    }
 }
