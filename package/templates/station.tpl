@@ -16,6 +16,19 @@
         @if($station->description !== '')
             <p class="rs-description">{{ $station->description }}</p>
         @endif
+        @if($playable)
+            <p class="rs-action">
+                <a
+                    class="btn btn-main btn-l"
+                    href="{{ url('radio/player', ['window' => 1, 'station' => $station->id, 'play' => 1]) }}"
+                    target="radio-player"
+                    data-radio-play="{{ $station->id }}">
+                    {{ icon('play', 18) }}{{ t('radio.player.play') }}
+                </a>
+            </p>
+        @elseif($externalOnly)
+            <p class="muted">{{ t('radio.player.external_only') }}</p>
+        @endif
         <h2>{{ t('radio.listen') }}</h2>
         @if($station->addresses() === [])
             <p class="muted">{{ t('radio.no_address') }}</p>

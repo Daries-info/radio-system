@@ -50,10 +50,15 @@ final class StationController extends Controller
             return $this->redirect($station->path());
         }
         $user = $this->app->user;
+        $visible = $station->visibleTo($user);
+        $playable = $station->playable($this->request->secure) !== [];
 
         return $this->view('daries.radio-system::station', [
             'station' => $station,
-            'preview' => !$station->visibleTo($user),
+            'preview' => !$visible,
+            // The player only offers what the visitor may see.
+            'playable' => $visible && $playable,
+            'externalOnly' => !$playable && $station->addresses() !== [],
             // With one visible station the overview leads straight back.
             'overview' => $user->can(Station::VIEW) && count($this->stations->visibleTo($user)) !== 1,
         ]);

@@ -54,6 +54,14 @@ final class StationTest extends TestCase
         self::assertSame('https://example.org/live', $station->address(Quality::Low));
     }
 
+    public function testSecurePagesPlayHttpsOnly(): void
+    {
+        $station = $this->station(['url_low' => 'http://example.org/low', 'url_high' => 'HTTPS://example.org/high']);
+
+        self::assertSame(['normal', 'low', 'high'], array_keys($station->playable(false)));
+        self::assertSame(['normal', 'high'], array_keys($station->playable(true)));
+    }
+
     /** @param list<int> $groups */
     #[DataProvider('audiences')]
     public function testAudience(string $audience, int $id, array $groups, bool $expected): void

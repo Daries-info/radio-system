@@ -1,0 +1,258 @@
+/* Radio system: the player page, in the bar and in a window of its own. */
+
+/* The styles of the website are made for whole pages. */
+html,
+body.rs-player {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+body.rs-player::before,
+body.rs-player::after {
+  content: none;
+}
+
+body.rs-player {
+  --rs-color: var(--accent);
+}
+
+.rs-deck {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 0.5rem 1rem;
+  border-top: 3px solid var(--rs-color);
+  color: var(--text);
+}
+
+.rs-player svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: currentColor;
+}
+
+.rs-play,
+.rs-tool,
+.rs-expand {
+  display: grid;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.rs-play {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+.rs-tool {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.rs-tool:hover,
+.rs-expand:hover {
+  background: var(--raised);
+}
+
+.rs-icon-stop,
+.is-on .rs-icon-play {
+  display: none;
+}
+
+.is-on .rs-icon-stop {
+  display: block;
+}
+
+/* Two lines at most: the link stands beside the message. */
+.rs-now {
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.5rem;
+  min-width: 0;
+}
+
+.rs-name,
+.rs-state {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rs-name {
+  grid-column: 1 / -1;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.rs-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.rs-state {
+  grid-column: 1;
+}
+
+.rs-details {
+  grid-column: 2;
+  white-space: nowrap;
+  display: none;
+  font-size: 0.8125rem;
+}
+
+.is-failed .rs-details {
+  display: inline;
+}
+
+.rs-pick select {
+  width: auto;
+  max-width: 14rem;
+}
+
+.rs-volume {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.rs-level {
+  width: 7rem;
+  accent-color: var(--accent);
+}
+
+.rs-pick[hidden],
+.rs-volume[hidden] {
+  display: none;
+}
+
+.rs-expand {
+  display: none;
+  width: 100%;
+  height: 100%;
+  border-width: 2px;
+  border-color: var(--rs-color);
+}
+
+body.is-closed .rs-deck {
+  display: none;
+}
+
+body.is-closed .rs-expand {
+  display: grid;
+}
+
+body.is-closed.is-on .rs-expand {
+  background: var(--accent);
+  color: var(--accent-ink, #fff);
+}
+
+@media (max-width: 40rem) {
+  .rs-deck {
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  /* Second row: the choices and the volume. */
+  .rs-pick {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .rs-pick select {
+    width: 100%;
+  }
+
+  /* Phones have keys for the volume, the choices need the width. */
+  .rs-volume {
+    display: none;
+  }
+
+  .rs-deck::after {
+    content: "";
+    flex-basis: 100%;
+    height: 0;
+  }
+}
+
+/* The window of its own has room for one below the other. */
+.rs-player.is-window {
+  overflow: auto;
+}
+
+.is-window .rs-deck {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  height: auto;
+  min-height: 100%;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.is-window .rs-deck::after {
+  content: none;
+}
+
+.is-window .rs-now {
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.is-window .rs-name,
+.is-window .rs-state,
+.is-window .rs-details {
+  grid-column: 1;
+}
+
+.is-window .rs-play {
+  align-self: center;
+  width: 4rem;
+  height: 4rem;
+}
+
+.is-window .rs-pick {
+  order: 0;
+  flex: none;
+}
+
+.is-window .rs-pick select {
+  width: 100%;
+  max-width: none;
+}
+
+.is-window .rs-volume {
+  display: flex;
+  order: 0;
+  justify-content: center;
+}
+
+.is-window .rs-volume[hidden] {
+  display: none;
+}
+
+.is-window .rs-level {
+  width: 100%;
+}

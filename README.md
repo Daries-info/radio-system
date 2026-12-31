@@ -10,10 +10,18 @@ The package is in early development.
 - A stream address per station, with optional addresses for saving data and for high quality
 - Visibility per station (everyone, members, guests or selected groups), in addition to the right to see radio stations
 - Overview at `radio` and a page per station; with a single visible station `radio` leads straight to it
+- Player bar at the bottom of every page, which can be minimised, and a player in a window of its own; both switched and set up in the settings of the admin panel
+- Playback goes on after changing the page (with a short gap), and only one tab or window plays at a time
 - Listening in external players: M3U file and address to copy
 - User interface in English and German
 
-The visibility protects the pages of a station only: whoever knows the stream address can always listen. There is no player on the website yet.
+The visibility protects the pages of a station only: whoever knows the stream address can always listen.
+
+### Limits of the player
+
+- A website with HTTPS plays streams with `https://` only. Stations without are offered to external players.
+- A stream which redirects to another server or port is blocked by the browser: enter the address it leads to.
+- Some browsers do not resume playback by themselves after a page change. The player then offers to continue.
 
 ## Requirements
 
@@ -31,9 +39,10 @@ npm run build                                 # dist/forenkern.daries.radio-syst
 bin/check.sh                                  # everything, before a pull request
 php8.4 bin/install.php /path/to/test/site     # install or update in a test installation
 php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations
+node bin/test-stream.ts cert key address port # endless test tone over HTTPS
 ```
 
-Installing and updating adds the demo stations by itself. Deleted demo stations come back, existing ones stay as they are. Their stream addresses are made up (`*.example.org`) and play nothing.
+Installing and updating adds the demo stations by itself. Deleted demo stations come back, existing ones stay as they are. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 
