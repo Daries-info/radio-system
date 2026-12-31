@@ -207,7 +207,7 @@ class PlayerPage implements PlayerApi {
       return;
     }
     this.channel.intend(Date.now());
-    this.engine.start(this.catalog.address(this.station, this.memory.quality));
+    this.engine.start(this.catalog.address(this.station, this.memory.quality), this.catalog.address(this.station, 'normal'));
     this.memory.station = this.station.id;
     this.mark();
   }
