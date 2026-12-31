@@ -42,4 +42,9 @@ return [
     'log.radio.station.create' => 'Sender angelegt',
     'log.radio.station.update' => 'Sender geändert',
     'log.radio.station.delete' => 'Sender gelöscht',
+    'radio.all' => 'Alle Sender',
+    'radio.empty' => 'Es gibt noch keine Sender.',
+    'radio.preview' => 'Vorschau: Ohne das Recht, Sender zu verwalten, sähst du diesen Sender nicht.',
+    'radio.place.index' => 'Beim Radio',
+    'radio.place.station' => 'Beim Sender',
 ];

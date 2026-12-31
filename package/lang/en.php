@@ -42,4 +42,9 @@ return [
     'log.radio.station.create' => 'Station created',
     'log.radio.station.update' => 'Station changed',
     'log.radio.station.delete' => 'Station deleted',
+    'radio.all' => 'All stations',
+    'radio.empty' => 'There are no stations yet.',
+    'radio.preview' => 'Preview: without the right to manage stations you would not see this station.',
+    'radio.place.index' => 'At the radio',
+    'radio.place.station' => 'At the station',
 ];

@@ -1,0 +1,62 @@
+/* Radio system: overview and page of a station, in the colours of the style. */
+
+.rs-grid {
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rs-card {
+  display: flex;
+  gap: 0.875rem;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--rs-color);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rs-card:hover {
+  background: var(--raised);
+}
+
+.rs-card > .icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.rs-text {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rs-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.rs-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.rs-station {
+  border-top: 4px solid var(--rs-color);
+}
+
+.rs-description {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
