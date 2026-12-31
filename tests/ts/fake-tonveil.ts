@@ -73,7 +73,7 @@ export class FakeTonveil {
       id: '5f7954e2-8f45-4172-8948-f113c3662cf6',
       name: 'website',
       role: 'manager',
-      permissions: ['streams:read', 'streams:write', 'djs:write', 'media:read'],
+      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:write', 'media:read'],
       all_streams: true,
       stream_ids: [],
       server_version: '0.9.5',

@@ -22,6 +22,8 @@ export interface State {
   streams?: Record<string, Record<string, unknown>>;
   status?: Record<string, Record<string, unknown>>;
   history?: Record<string, Entry[]>;
+  /** Skip, on air and disconnect are carried out, but answered with an error. */
+  failActions?: boolean;
 }
 
 export interface Reply {
@@ -38,7 +40,7 @@ export class FakeStreams {
 
   /** Null if the path is not one of the streams, undefined for no answer at all. */
   reply(method: string, url: URL, body: Record<string, unknown>): Reply | null | undefined {
-    const match = /^\/api\/v1\/streams(?:\/(?<id>[^/]+)(?:\/(?<action>[a-z]+))?)?$/.exec(url.pathname);
+    const match = /^\/api\/v1\/streams(?:\/(?<id>[^/]+)(?:\/(?<action>[a-z]+(?:\/[a-z-]+)?))?)?$/.exec(url.pathname);
     if (match === null) {
       return null;
     }
@@ -61,6 +63,9 @@ export class FakeStreams {
     }
     if (action === 'status') {
       return { status: 200, body: this.status(state, id) };
+    }
+    if (action === 'autodj/skip' || action === 'dj/on-air' || action === 'dj/disconnect') {
+      return this.control(state, id, action, body);
     }
     if (action !== undefined) {
       const running = action !== 'stop';
@@ -115,6 +120,47 @@ export class FakeStreams {
     (state.streams ??= {})[id] = stream;
     this.write(state);
     return silent ? undefined : { status: 201, body: stream };
+  }
+
+  /** Acts on the stored status and refuses like Tonveil if the ids do not match it. */
+  private control(state: State, id: string, action: string, body: Record<string, unknown>): Reply {
+    const status = this.status(state, id);
+    const dj = (status['dj'] ?? { state: 'none' }) as { state: string; id?: string };
+    const track = status['track'] as { playback_id?: string } | undefined;
+    const meant = (field: string, actual: string | undefined): boolean => body[field] === undefined || body[field] === actual;
+
+    if (action === 'autodj/skip') {
+      if (track === undefined) {
+        return this.error(409, 'not_playing');
+      }
+      if (!meant('playback_id', track.playback_id)) {
+        return this.error(409, 'changed');
+      }
+      delete status['track'];
+    } else if (action === 'dj/on-air') {
+      if (dj.state === 'none') {
+        return this.error(409, 'not_waiting');
+      }
+      if (!meant('dj_id', dj.id)) {
+        return this.error(409, 'changed');
+      }
+      if (dj.state !== 'waiting' && dj.state !== 'stalled') {
+        return this.error(409, 'not_waiting');
+      }
+      status['dj'] = { ...dj, state: 'live' };
+    } else {
+      if (dj.state === 'none') {
+        return this.error(409, 'no_dj');
+      }
+      const waits = body['dj_state'] === undefined || (body['dj_state'] === 'waiting') === (dj.state === 'waiting');
+      if (!meant('dj_id', dj.id) || !waits) {
+        return this.error(409, 'changed');
+      }
+      status['dj'] = { state: 'none' };
+    }
+    state.status = { ...state.status, [id]: status };
+    this.write(state);
+    return state.failActions ? this.error(500, 'internal') : { status: 204 };
   }
 
   /** Names which stand for the errors of Tonveil. */
