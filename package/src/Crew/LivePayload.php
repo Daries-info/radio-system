@@ -63,7 +63,7 @@ final readonly class LivePayload
             'program' => $status !== null && in_array($status->program, ['offline', 'silence', 'dj', 'autodj'], true)
                 ? $this->text(\sprintf('radio.stream.program.%s', $status->program))
                 : '',
-            'song' => $running && in_array($status->program, ['dj', 'autodj'], true) ? $status->title : '',
+            'song' => $running ? $this->song($status) : '',
             // While a DJ waits it is not the title of the AutoDJ which follows.
             'next' => $this->next && $running && $status->program === 'autodj' && $djState !== 'waiting' && $status->nextTitle !== ''
                 ? $this->text('radio.crew.next', ['title' => new Status(title: $status->nextTitle, artist: $status->nextArtist)->song()])
@@ -82,6 +82,16 @@ final readonly class LivePayload
             // Until the script has run, with the duration which is chosen at first.
             'question' => str_replace('{block}', $this->text(\sprintf('radio.crew.block.%d', LiveCommand::DEFAULT_BLOCK)), $confirm),
         ];
+    }
+
+    /** During a jingle or an ad the title for listeners is the name of the stream. */
+    private function song(StreamStatus $status): string
+    {
+        return match (true) {
+            $status->program === 'autodj' && $status->trackTitle !== '' => new Status(title: $status->trackTitle, artist: $status->trackArtist)->song(),
+            $status->program === 'autodj', $status->program === 'dj' => $status->title,
+            default => '',
+        };
     }
 
     private function dj(StreamStatus $status): string

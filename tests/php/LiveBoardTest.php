@@ -82,6 +82,16 @@ final class LiveBoardTest extends TonveilTestCase
         self::assertSame('radio.crew.next Secret - Next', $this->payload(next: true)->card($board->read(time(), withNext: true)[0])['next']);
     }
 
+    public function testAJingleIsShownByItsOwnName(): void
+    {
+        $this->fake->set(['status' => [self::STREAM => [
+            'running' => true, 'program' => 'autodj', 'title' => 'Studio', 'dj' => ['state' => 'none'],
+            'track' => ['source' => 'insert', 'artist' => 'Station', 'title' => 'Jingle'],
+        ]]] + $this->fake->state());
+
+        self::assertSame('Station - Jingle', $this->payload()->card($this->board()->read(time())[0])['song']);
+    }
+
     public function testARefusedKeyIsSentOnce(): void
     {
         $this->adopt(self::OTHER, active: true);
