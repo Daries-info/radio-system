@@ -9,6 +9,7 @@
 import type { Catalog, Station } from './catalog.ts';
 import type { State } from './engine.ts';
 import { qualities, type Quality } from './memory.ts';
+import type { Now } from './status.ts';
 
 export class Controls {
   private readonly body: HTMLElement;
@@ -35,6 +36,7 @@ export class Controls {
       title: option.dataset['title'] ?? '',
       color: option.dataset['color'] ?? '',
       page: option.dataset['page'] ?? '',
+      status: option.dataset['status'] ?? '',
       addresses: Object.fromEntries(
         qualities.flatMap((quality) => {
           const address = option.dataset[quality];
@@ -88,7 +90,28 @@ export class Controls {
     this.element('.rs-state').textContent = states[state];
     this.body.classList.toggle('is-on', wanted);
     this.body.classList.toggle('is-failed', state === 'failed');
+    // A message about the connection takes the place of the title.
+    this.body.classList.toggle('is-busy', state === 'connecting' || state === 'blocked' || state === 'failed');
     this.play.setAttribute('aria-label', text(wanted ? 'Stop' : state === 'blocked' ? 'Resume' : 'Play'));
+  }
+
+  /** Title and listeners of the station, as far as they are known. */
+  track(now: Now | null): void {
+    let song = '';
+    let count = '';
+    if (now?.online === false) {
+      song = this.body.dataset['textOffline'] ?? '';
+    } else if (now?.online === true) {
+      song = [now.artist, now.title].filter(Boolean).join(' – ');
+      if (now.listeners !== null) {
+        count = (this.body.dataset['textListeners'] ?? '').replace('{n}', String(now.listeners));
+      }
+    }
+    const element = this.element('.rs-song');
+    element.textContent = song;
+    element.title = song;
+    this.element('.rs-count').textContent = count;
+    this.body.classList.toggle('has-track', song !== '' || count !== '');
   }
 
   setVolume(volume: number, settable: boolean): void {

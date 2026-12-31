@@ -1,9 +1,11 @@
 /**
  * Endless test tone over HTTPS, to try the player with. Development only.
  *
- *   node bin/test-stream.ts <certificate> <key> <address> <port>
+ *   node bin/test-stream.ts <certificate> <key> <address> <port> [status port]
  *
  * /normal, /low and /high sound different, so that a change of quality can be heard.
+ * With a status port, made-up status pages of Shoutcast 2, Shoutcast 1 and Icecast are
+ * served over HTTP on 127.0.0.1, with a title which changes every 30 seconds.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -11,7 +13,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer as createStatusServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 
 export class ToneStream {
@@ -79,13 +81,58 @@ export class ToneServer {
   }
 }
 
+export class StatusPages {
+  static readonly songSeconds = 30;
+
+  private static readonly songs = ['Daft Punk - Around the World', 'Björk - Jóga', 'Nena - 99 Luftballons, live', 'Station jingle'];
+  private static readonly mounts = ['/normal', '/low', '/high'];
+
+  private readonly clock: () => number;
+
+  constructor(clock: () => number = Date.now) {
+    this.clock = clock;
+  }
+
+  /** The status page at this address, null for any other. */
+  answer(address: string): string | null {
+    const url = new URL(address, 'http://localhost');
+    const turn = Math.floor(this.clock() / 1000 / StatusPages.songSeconds);
+    const song = StatusPages.songs[turn % StatusPages.songs.length] ?? '';
+    const listeners = 3 + (turn % 5);
+    switch (url.pathname) {
+      case '/stats':
+        return JSON.stringify({ streamstatus: 1, currentlisteners: listeners, songtitle: song, nexttitle: 'Never shown' });
+      case '/7.html':
+        return `<html><body>${listeners},1,20,100,${listeners},128,${song}</body></html>`;
+      case '/status-json.xsl':
+        return JSON.stringify({
+          icestats: {
+            source: StatusPages.mounts.map((mount) => ({ listenurl: `http://localhost:8000${mount}`, listeners, title: song })),
+          },
+        });
+      default:
+        return null;
+    }
+  }
+
+  handle(request: IncomingMessage, response: ServerResponse): void {
+    const body = this.answer(request.url ?? '/');
+    response.writeHead(body === null ? 404 : 200, { 'cache-control': 'no-store' }).end(body ?? '');
+  }
+}
+
 if (import.meta.main) {
-  const [certificate, key, address, port] = process.argv.slice(2);
+  const [certificate, key, address, port, statusPort] = process.argv.slice(2);
   if (certificate === undefined || key === undefined || address === undefined || port === undefined) {
-    console.error('Usage: node bin/test-stream.ts <certificate> <key> <address> <port>');
+    console.error('Usage: node bin/test-stream.ts <certificate> <key> <address> <port> [status port]');
     process.exit(1);
   }
   const server = new ToneServer();
   createServer({ cert: readFileSync(certificate), key: readFileSync(key) }, (request, response) => server.handle(request, response))
     .listen(Number(port), address, () => console.log(`Test tone on https://${address}:${port}/normal`));
+  if (statusPort !== undefined) {
+    const pages = new StatusPages();
+    createStatusServer((request, response) => pages.handle(request, response))
+      .listen(Number(statusPort), '127.0.0.1', () => console.log(`Status pages on http://127.0.0.1:${statusPort}`));
+  }
 }

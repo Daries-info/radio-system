@@ -13,11 +13,16 @@ declare(strict_types=1);
 namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
+use Daries\Radio\Controller\NowController;
 use Daries\Radio\Controller\PlayerController;
 use Daries\Radio\Controller\StationController;
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
+use Daries\Radio\Status\Collector;
+use Daries\Radio\Status\History;
+use Daries\Radio\Status\StatusStore;
 use Forenkern\App;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
@@ -37,6 +42,7 @@ final class Plugin implements \Forenkern\Package\Plugin
 
         $this->website($register, $register->app);
         $this->player($register, $register->app);
+        $this->status($register, $register->app);
         $this->administration($register, $register->app);
     }
 
@@ -46,6 +52,7 @@ final class Plugin implements \Forenkern\Package\Plugin
         $register->get('radio', [StationController::class, 'index']);
         $register->get('radio/station/{slug}', [StationController::class, 'show']);
         $register->get('radio/station/{id}/listen.m3u', [StationController::class, 'listen']);
+        $register->get('radio/now/{id}', [NowController::class, 'show']);
         $register->menu('header', 'radio.title', 'radio', Station::VIEW);
         $register->css('radio.css', when: static fn(): bool => $app->request->path === 'radio' || str_starts_with($app->request->path, 'radio/'));
 
@@ -75,12 +82,41 @@ final class Plugin implements \Forenkern\Package\Plugin
     {
         $bar = new PlayerBar($app);
         $register->setting(new Setting(PlayerBar::ENABLED, 'radio', 'bool', true));
-        $register->setting(new Setting(PlayerBar::OPEN, 'radio', 'bool', true));
+        $register->setting(new Setting(PlayerBar::OPEN, 'radio', 'bool', false));
+        $register->setting(new Setting(PlayerBar::POLL, 'radio', 'int', 20, min: 10, max: 120));
         $register->get('radio/player', [PlayerController::class, 'show']);
         $register->hook('page.footer', static fn(): Html => new Html($bar->html()));
         $register->css('bar.css', when: $bar->shown(...));
         // The play button of a station needs the script without a bar too.
         $register->js('js/bar.js', when: static fn(): bool => $bar->shown() || str_starts_with($app->request->path, 'radio/station/'));
+    }
+
+    /** Titles and listeners of the servers of the stations. */
+    private function status(Registrar $register, App $app): void
+    {
+        $register->setting(new Setting(History::KEEP_PLAYS, 'radio', 'int', 90, min: 1, max: 3650));
+        $register->setting(new Setting(History::KEEP_LISTENERS, 'radio', 'int', 730, min: 1, max: 3650));
+        $register->task('status', 1, static function () use ($app): void {
+            // The dashboard tells that curl is missing, a failing task would fill the log every minute.
+            if (StatusHttp::available()) {
+                new Collector(new Stations($app->db), new StatusStore($app->db), new History($app->db), new StatusHttp())->run(time());
+            }
+        });
+        $register->task('cleanup', 1440, static fn() => new History($app->db)->cleanup(
+            (int)$app->settings->get(History::KEEP_PLAYS),
+            (int)$app->settings->get(History::KEEP_LISTENERS),
+            time(),
+        ));
+        $register->check(static function () use ($app): ?array {
+            if (!$app->user->can(Station::MANAGE) || new Stations($app->db)->withStatus() === []) {
+                return null;
+            }
+            if (!StatusHttp::available()) {
+                return ['text' => t('radio.check.no_curl'), 'type' => 'danger'];
+            }
+
+            return $app->settings->get('system.cron') === 'server' ? null : ['text' => t('radio.check.no_cron'), 'path' => 'admin/tasks'];
+        });
     }
 
     private function administration(Registrar $register, App $app): void

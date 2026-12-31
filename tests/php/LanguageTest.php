@@ -13,8 +13,11 @@ declare(strict_types=1);
 namespace Daries\Radio\Tests;
 
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Source\SourceError;
+use Daries\Radio\Source\SourceType;
 use Daries\Radio\Station\AddressError;
 use Daries\Radio\Station\Quality;
+use Daries\Radio\Status\History;
 use PHPUnit\Framework\TestCase;
 
 final class LanguageTest extends TestCase
@@ -30,6 +33,15 @@ final class LanguageTest extends TestCase
         $keys = $this->keys('en');
         foreach (AddressError::cases() as $error) {
             self::assertContains($error->value, $keys);
+        }
+        foreach (SourceType::cases() as $source) {
+            self::assertContains(\sprintf('radio.source.%s', $source->value), $keys);
+        }
+        foreach (SourceError::cases() as $error) {
+            self::assertContains(\sprintf('radio.status.error.%s', $error->value), $keys);
+        }
+        foreach (['online', 'offline', 'unknown'] as $state) {
+            self::assertContains(\sprintf('radio.status.%s', $state), $keys);
         }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
@@ -47,9 +59,14 @@ final class LanguageTest extends TestCase
             'settings.group.radio',
             \sprintf('setting.%s', PlayerBar::ENABLED),
             \sprintf('setting.%s', PlayerBar::OPEN),
+            \sprintf('setting.%s', PlayerBar::POLL),
             'log.radio.station.create',
             'log.radio.station.update',
             'log.radio.station.delete',
+            'task.daries.radio-system.status',
+            'task.daries.radio-system.cleanup',
+            \sprintf('setting.%s', History::KEEP_PLAYS),
+            \sprintf('setting.%s', History::KEEP_LISTENERS),
         ] as $key) {
             self::assertContains($key, $keys);
         }

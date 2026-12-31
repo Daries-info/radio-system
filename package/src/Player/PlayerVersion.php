@@ -33,6 +33,7 @@ final class PlayerVersion
             $this->app->styles->scheme($this->app->user),
             $this->app->packages->find('daries.radio-system')['version'] ?? '',
             $this->app->request->secure,
+            $this->app->settings->get(PlayerBar::POLL),
         ];
 
         return substr(hash('xxh128', json_encode($parts, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)), 0, 16);

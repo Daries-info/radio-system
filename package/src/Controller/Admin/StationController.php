@@ -12,10 +12,16 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Source\SourceType;
+use Daries\Radio\Source\StatusAddress;
+use Daries\Radio\Source\StatusHttp;
 use Daries\Radio\Station\Quality;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Station\StreamAddress;
+use Daries\Radio\Status\Status;
+use Daries\Radio\Status\StatusRefresher;
+use Daries\Radio\Status\StatusStore;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\Response;
 use Forenkern\User\Audience;
@@ -36,6 +42,8 @@ final class StationController extends Controller
 
     private Stations $stations { get => new Stations($this->app->db); }
 
+    private StatusStore $statuses { get => new StatusStore($this->app->db); }
+
     public function index(): Response
     {
         $grid = new Grid($this->app, self::PATH, '{radio_stations} s', 's.*')
@@ -51,6 +59,7 @@ final class StationController extends Controller
                 $row['active'] ? 'active' : 'off',
                 e(t($row['active'] ? 'radio.admin.active' : 'radio.admin.inactive')),
             )))
+            ->column('listeners', 'radio.admin.listeners', render: fn(array $row): string => (string)($this->statuses->read((int)$row['id'], time())->listeners ?? '–'))
             ->column('updated_at', 'radio.admin.changed', 's.updated_at', static fn(array $row): string => datetime((int)$row['updated_at']))
             ->search('s.title')
             ->filter(
@@ -114,22 +123,42 @@ final class StationController extends Controller
                 $form->error($field, t($error->value));
             }
         }
+        $source = SourceType::tryFrom((string)$form->get('source')) ?? SourceType::Url;
+        $server = (string)$form->get('status_url');
+        $streams = StatusAddress::streams($source, (string)$form->get('status_streams'));
+        if ($source->hasStatus()) {
+            if ($server !== '' && !StatusAddress::isServer($server)) {
+                $form->error('status_url', t('radio.admin.status_url_invalid'));
+            }
+            if ($streams === null) {
+                $form->error('status_streams', t('radio.admin.status_streams_invalid'));
+            }
+        }
         if (!$form->valid) {
             return $this->page($station, $form, 422);
         }
 
         $title = (string)$form->get('title');
-        $this->stations->save($station?->id, [
+        $data = [
             'title' => $title,
             'description' => (string)$form->get('description'),
             'color' => strtolower((string)$form->get('color')),
             'url_normal' => (string)$form->get('url_normal'),
             'url_low' => (string)$form->get('url_low'),
             'url_high' => (string)$form->get('url_high'),
+            'source' => $source->value,
+            'status_url' => $server,
+            'status_streams' => implode(',', $streams ?? []),
+            'show_listeners' => (int)$form->get('show_listeners'),
             'audience' => $audience,
             'sort' => (int)$form->get('sort'),
             'active' => (int)$form->get('active'),
-        ]);
+        ];
+        $this->stations->save($station?->id, $data);
+        // After saving: a request which is under way with the old settings loses its reservation too.
+        if ($station !== null && $this->asksElsewhere($station, $data)) {
+            $this->statuses->forget($station->id);
+        }
         $this->app->adminLog->add($station === null ? 'radio.station.create' : 'radio.station.update', $title);
 
         return $this->redirect(self::PATH, t('saved'));
@@ -146,6 +175,16 @@ final class StationController extends Controller
             ->add('url_low', 'text', t('radio.admin.url_low'), $station->urlLow ?? '', ['help' => t('radio.admin.url_optional')] + $address)
             ->add('url_high', 'text', t('radio.admin.url_high'), $station->urlHigh ?? '', ['help' => t('radio.admin.url_optional')] + $address);
 
+        $sources = [];
+        foreach (SourceType::cases() as $source) {
+            $sources[$source->value] = t(\sprintf('radio.source.%s', $source->value));
+        }
+        $form
+            ->add('source', 'select', t('radio.admin.source'), ($station->source ?? SourceType::Url)->value, ['options' => $sources, 'help' => t('radio.admin.source_help')])
+            ->add('status_url', 'text', t('radio.admin.status_url'), $station->statusUrl ?? '', ['help' => t('radio.admin.status_url_help')] + $address)
+            ->add('status_streams', 'text', t('radio.admin.status_streams'), $station->statusStreams ?? '', ['max' => 250, 'help' => t('radio.admin.status_streams_help')])
+            ->add('show_listeners', 'bool', t('radio.admin.show_listeners'), $station->showListeners ?? false);
+
         return Audience::fields($this->app, $form, $station->audience ?? 'all')
             ->add('sort', 'int', t('radio.admin.sort'), $station->sort ?? $this->stations->nextSort(), ['required' => true, 'min' => 0, 'max' => 999999, 'help' => t('radio.admin.sort_help')])
             ->add('active', 'bool', t('radio.admin.active'), $station->active ?? true);
@@ -153,7 +192,31 @@ final class StationController extends Controller
 
     private function page(?Station $station, Form $form, int $status = 200): Response
     {
-        return $this->view('daries.radio-system::admin/station', ['station' => $station, 'form' => $form], $status);
+        return $this->view('daries.radio-system::admin/station', ['station' => $station, 'form' => $form, 'playing' => $this->playing($station)], $status);
+    }
+
+    /** What the server says, asked now if it is due. Null without a server to ask. */
+    private function playing(?Station $station): ?Status
+    {
+        if ($station === null || !$station->source->hasStatus()) {
+            return null;
+        }
+        if (StatusHttp::available()) {
+            new StatusRefresher($this->stations, $this->statuses, new StatusHttp())->refresh([$station->id], time());
+        }
+
+        return $this->statuses->read($station->id, time());
+    }
+
+    /**
+     * Whether the change makes the stored status wrong.
+     *
+     * @param array<string, int|string> $data
+     */
+    private function asksElsewhere(Station $station, array $data): bool
+    {
+        return [$station->source->value, $station->statusUrl, $station->statusStreams, $station->urlNormal]
+            !== [$data['source'], $data['status_url'], $data['status_streams'], $data['url_normal']];
     }
 
     private function audienceLabel(string $audience): string

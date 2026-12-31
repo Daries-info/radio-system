@@ -10,9 +10,11 @@ The package is in early development.
 - A stream address per station, with optional addresses for saving data and for high quality
 - Visibility per station (everyone, members, guests or selected groups), in addition to the right to see radio stations
 - Overview at `radio` and a page per station; with a single visible station `radio` leads straight to it
-- Player bar at the bottom of every page, which can be minimised, and a player in a window of its own; both switched and set up in the settings of the admin panel
+- Player bar at the bottom of every page, which starts minimised, and a player in a window of its own; both switched and set up in the settings of the admin panel
 - Playback goes on after changing the page (with a short gap), and only one tab or window plays at a time
 - Listening in external players: M3U file and address to copy
+- Current title of stations on Shoutcast 2, Shoutcast 1 and Icecast 2 servers in the player; the number of listeners per station on request
+- History of the played titles and numbers of listeners per hour, kept for a set time
 - User interface in English and German
 
 The visibility protects the pages of a station only: whoever knows the stream address can always listen.
@@ -23,14 +25,23 @@ The visibility protects the pages of a station only: whoever knows the stream ad
 - A stream which redirects to another server or port is blocked by the browser: enter the address it leads to.
 - Some browsers do not resume playback by themselves after a page change. The player then offers to continue.
 
+### Title and listeners
+
+Choose the kind of server at a station. The radio system then reads its public status page: `/stats` (Shoutcast 2), `/7.html` (Shoutcast 1) or `/status-json.xsl` (Icecast 2). The title which comes next is never read.
+
+- A server is asked at most every 10 seconds, however many visitors there are. Redirects are not followed.
+- Without a cron job of the server, the history is only recorded while visitors are on the website.
+- A server with HTTPS needs a valid certificate.
+- Only those who manage stations can enter addresses. Private addresses are allowed, as the radio server often runs on the same machine.
+
 ## Requirements
 
 - Forenkern 1.0.16 or newer (1.x)
-- PHP 8.4 or newer
+- PHP 8.4 or newer, with the curl extension (libcurl 7.85 or newer) for title and listeners
 
 ## Development
 
-Needed: PHP 8.4, Composer, Node.js 24, `zip` and `unzip`.
+Needed: PHP 8.4 with `pdo_sqlite` for the tests, Composer, Node.js 24, `zip` and `unzip`.
 
 ```sh
 composer install && npm ci
@@ -39,10 +50,10 @@ npm run build                                 # dist/forenkern.daries.radio-syst
 bin/check.sh                                  # everything, before a pull request
 php8.4 bin/install.php /path/to/test/site     # install or update in a test installation
 php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations
-node bin/test-stream.ts cert key address port # endless test tone over HTTPS
+node bin/test-stream.ts cert key address port [status port] # test tone and status pages
 ```
 
-Installing and updating adds the demo stations by itself. Deleted demo stations come back, existing ones stay as they are. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name.
+Installing and updating adds the demo stations by itself. Deleted demo stations come back, existing ones stay as they are. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 

@@ -45,5 +45,6 @@ final class PlayerPolicyTest extends TestCase
 
         self::assertStringStartsWith("default-src 'none'; script-src 'self'; style-src 'self'; ", $policy);
         self::assertStringContainsString("frame-ancestors 'self'", $policy);
+        self::assertStringContainsString("; connect-src 'self'; ", $policy);
     }
 }

@@ -26,7 +26,10 @@
     data-text-resume="{{ t('radio.player.resume') }}"
     data-text-connecting="{{ t('radio.player.connecting') }}"
     data-text-playing="{{ t('radio.player.playing') }}"
-    data-text-failed="{{ t('radio.player.failed') }}">
+    data-text-failed="{{ t('radio.player.failed') }}"
+    data-text-offline="{{ t('radio.player.offline') }}"
+    data-text-listeners="{{ t('radio.player.listeners') }}"
+    data-poll="{{ setting('daries.radio-system.poll') }}">
     <main class="rs-deck">
         <button class="rs-play" type="button" aria-label="{{ t('radio.player.play') }}">
             <svg class="rs-icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
@@ -37,6 +40,7 @@
                 class="rs-name"
                 href="{{ url($selected->path()) }}"
                 target="{{ $window ? '_blank' : '_top' }}">{{ $selected->title }}</a>
+            <p class="rs-track"><span class="rs-song"></span><span class="rs-count"></span></p>
             <p class="rs-state" role="status"></p>
             <a
                 class="rs-details"
@@ -52,6 +56,7 @@
                         data-title="{{ $station->title }}"
                         data-color="{{ $station->color }}"
                         data-page="{{ url($station->path()) }}"
+                        @if($station->source->hasStatus())data-status="{{ url(sprintf('radio/now/%d', $station->id)) }}"@endif
                         @foreach($station->playable($app->request->secure) as $quality => $address)data-{{ $quality }}="{{ $address }}" @endforeach
                         @if($station->id === $selected->id)selected@endif>{{ $station->title }}</option>
                 @endforeach

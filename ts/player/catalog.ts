@@ -13,6 +13,8 @@ export interface Station {
   title: string;
   color: string;
   page: string;
+  /** Where to ask for the title, empty if the server cannot be asked. */
+  status?: string;
   addresses: Partial<Record<Quality, string>>;
 }
 
