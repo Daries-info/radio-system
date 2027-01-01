@@ -118,6 +118,17 @@ final class LanguageTest extends TestCase
         foreach (Media::STATES as $state) {
             self::assertContains(\sprintf('radio.library.state.%s', $state), $keys);
         }
+        foreach (['remove', 'restore', 'delete'] as $action) {
+            self::assertContains(\sprintf('radio.library.done.%s', $action), $keys);
+            self::assertContains(\sprintf('log.radio.library.%s', $action), $keys);
+        }
+        self::assertContains('log.radio.library.edit', $keys);
+        foreach (['not_found', 'conflict', 'validation_failed', 'location_unavailable', 'not_removed'] as $code) {
+            self::assertContains(\sprintf('radio.library.error.%s', $code), $keys);
+        }
+        foreach (['year', 'time', 'start', 'end'] as $field) {
+            self::assertContains(\sprintf('radio.library.error.%s', $field), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }

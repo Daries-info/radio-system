@@ -52,7 +52,7 @@
                             @foreach($items as $item)
                                 <tr>
                                     <td data-label="{{ t('radio.library.field.artist') }}"><span class="cell">{{ $item['media']->artist === '' ? '–' : $item['media']->artist }}</span></td>
-                                    <td data-label="{{ t('radio.library.field.title') }}"><span class="cell">{{ $item['media']->title }}</span></td>
+                                    <td data-label="{{ t('radio.library.field.title') }}"><span class="cell"><a href="{{ url(sprintf('%s/title/%s', $path, $item['media']->id)) }}">{{ $item['media']->title }}</a></span></td>
                                     <td data-label="{{ t('radio.library.field.album') }}"><span class="cell">{{ $item['media']->album === '' ? '–' : $item['media']->album }}</span></td>
                                     <td data-label="{{ t('radio.library.field.type') }}"><span class="cell">{{ t(sprintf('radio.library.type.%s', $item['media']->type)) }}</span></td>
                                     <td data-label="{{ t('radio.library.duration') }}"><span class="cell">{{ $item['duration'] }}</span></td>

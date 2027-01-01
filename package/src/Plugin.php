@@ -357,6 +357,11 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
         $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
         $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
+        $register->adminGet('radio/library/{id}/title/{mid}', [LibraryController::class, 'title'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}', [LibraryController::class, 'update'], $manage);
+        foreach (['remove', 'restore', 'delete'] as $action) {
+            $register->adminPost(\sprintf('radio/library/{id}/title/{mid}/%s', $action), [LibraryController::class, $action], $manage);
+        }
     }
 
     private function streams(Registrar $register, string $manage): void
