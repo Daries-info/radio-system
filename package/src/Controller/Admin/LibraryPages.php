@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Library\LibraryAccess;
+use Daries\Radio\Library\UploadRun;
 use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
@@ -26,6 +27,9 @@ abstract class LibraryPages extends Controller
     protected const string PATH = 'admin/radio/library';
 
     protected Servers $servers { get => new Servers($this->app->db); }
+
+    /** Whether uploads get handed over on this website. */
+    protected bool $available { get => UploadRun::available((string)$this->app->settings->get('system.cron')); }
 
     /** @return list<Server> those whose key may see titles */
     protected function readable(): array

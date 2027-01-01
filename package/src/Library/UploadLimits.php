@@ -54,6 +54,12 @@ final class UploadLimits
             : \sprintf('%s.%s', mb_substr($name, 0, 190), mb_substr($extension, 0, 8));
     }
 
+    /** For the attribute "accept" of a file field. */
+    public static function extensions(): string
+    {
+        return implode(',', array_map(static fn(string $format): string => \sprintf('.%s', $format), Media::FORMATS));
+    }
+
     public static function accepts(string $name): bool
     {
         return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), Media::FORMATS, true);

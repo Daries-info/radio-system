@@ -17,6 +17,7 @@ use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
+use Daries\Radio\Library\UploadLimits;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
@@ -205,6 +206,8 @@ final class LibraryController extends LibraryPages
             'list' => $this->path($server->id),
             'duration' => $media->durationMs > 0 ? TimeCode::format($media->durationMs) : '–',
             'size' => \sprintf('%s MB', number_format($media->size / 1_048_576, 1)),
+            'available' => $this->available,
+            'formats' => UploadLimits::extensions(),
         ], $status);
     }
 

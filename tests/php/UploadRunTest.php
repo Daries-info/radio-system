@@ -117,6 +117,20 @@ final class UploadRunTest extends TonveilTestCase
         self::assertSame(1, $this->api()->page()->total);
     }
 
+    public function testTheFileOfATitleIsReplaced(): void
+    {
+        $first = $this->queued('a.mp3', 'old take');
+        $this->runner()->run();
+        $title = $this->reload($first)->foundId;
+        $upload = $this->queued('b.mp3', 'the new take', $title);
+
+        $this->runner()->run();
+
+        $after = $this->reload($upload);
+        self::assertSame([UploadState::Done, $title], [$after->state, $after->foundId]);
+        self::assertSame(12, $this->api()->find($title)->size);
+    }
+
     public function testAnUnclearReplacementIsSeenAtTheNewPath(): void
     {
         $first = $this->queued('a.mp3', 'old take');

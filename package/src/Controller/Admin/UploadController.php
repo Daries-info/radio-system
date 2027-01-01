@@ -22,6 +22,7 @@ use Daries\Radio\Library\UploadState;
 use Daries\Radio\Library\UploadStore;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\Server;
+use Daries\Radio\Tonveil\Stream;
 use Daries\Radio\Tonveil\TonveilException;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
@@ -36,8 +37,6 @@ final class UploadController extends LibraryPages
 
     private UploadIntake $intake { get => new UploadIntake($this->uploads, $this->store); }
 
-    private bool $available { get => UploadRun::available((string)$this->app->settings->get('system.cron')); }
-
     public function page(int $id): Response
     {
         $server = $this->writable($id);
@@ -48,12 +47,12 @@ final class UploadController extends LibraryPages
             'path' => $this->path($server->id),
             'available' => $this->available,
             'types' => Media::TYPES,
-            'formats' => implode(',', array_map(static fn(string $format): string => \sprintf('.%s', $format), Media::FORMATS)),
+            'formats' => UploadLimits::extensions(),
             'rows' => $this->rows($server),
         ]);
     }
 
-    /** Starts the upload of one file, or tells where to go on with it. */
+    /** Starts the upload of one file, or tells where to go on with it. With a title its file is replaced. */
     public function start(int $id): Response
     {
         $server = $this->managed($id);
@@ -67,14 +66,28 @@ final class UploadController extends LibraryPages
         if (!$this->app->throttle->allow('daries.radio-system.upload', 500, 600)) {
             return $this->refused(t('radio.upload.error.too_many'), 429);
         }
+        $type = $this->request->input('type');
+        $media = $this->request->input('media');
+        if ($media !== '') {
+            try {
+                $title = $this->api($server)->find($media);
+            } catch (TonveilException $e) {
+                return $this->refused(t($e->apiCode === 'not_found' ? 'radio.upload.error.not_found' : 'radio.upload.error.unreachable'));
+            }
+            if ($title->state === 'removed') {
+                return $this->refused(t('radio.upload.error.conflict'));
+            }
+            $media = $title->id;
+            $type = $title->type;
+        }
         $size = $this->request->input('size');
         $upload = $this->intake->start(
             $server,
             $this->app->user->id,
             $this->request->input('name'),
             ctype_digit($size) ? (int)$size : 0,
-            $this->request->input('type'),
-            '',
+            $type,
+            $media,
             $this->limit($server),
         );
         if (is_string($upload)) {
@@ -125,10 +138,13 @@ final class UploadController extends LibraryPages
     public function state(int $id): Response
     {
         $server = $this->managed($id);
-        $rows = $this->rows($server);
+        $media = $this->request->query('media');
+        $rows = $this->rows($server, $media);
 
         return Response::json([
-            'html' => $this->app->view->partial('daries.radio-system::admin/upload-list', ['rows' => $rows, 'path' => $this->path($server->id)]),
+            'html' => $this->app->view->partial('daries.radio-system::admin/upload-list', [
+                'rows' => $rows, 'path' => $this->path($server->id), 'media' => $media,
+            ]),
             'busy' => array_any($rows, static fn(array $row): bool => in_array($row['upload']->state, [UploadState::Queued, UploadState::Sending], true)),
         ]);
     }
@@ -137,11 +153,11 @@ final class UploadController extends LibraryPages
     {
         $server = $this->managed($id);
         if (!$this->intake->retry($this->of($server, $upload))) {
-            return $this->redirect($this->uploadPath($server->id), t('radio.upload.error.no_retry'), 'error');
+            return $this->redirect($this->back($server), t('radio.upload.error.no_retry'), 'error');
         }
         $this->app->jobs->add(UploadRun::JOB, key: 'upload');
 
-        return $this->redirect($this->uploadPath($server->id), t('radio.upload.queued_again'));
+        return $this->redirect($this->back($server), t('radio.upload.queued_again'));
     }
 
     public function cancel(int $id, string $upload): Response
@@ -149,8 +165,8 @@ final class UploadController extends LibraryPages
         $server = $this->managed($id);
 
         return $this->intake->discard($this->of($server, $upload))
-            ? $this->redirect($this->uploadPath($server->id), t('radio.upload.removed'))
-            : $this->redirect($this->uploadPath($server->id), t('radio.upload.error.sending'), 'error');
+            ? $this->redirect($this->back($server), t('radio.upload.removed'))
+            : $this->redirect($this->back($server), t('radio.upload.error.sending'), 'error');
     }
 
     /** Queues the upload if its file is complete, and only once. */
@@ -163,14 +179,22 @@ final class UploadController extends LibraryPages
         }
     }
 
-    /** @return list<array{upload: Upload, percent: int, file: bool}> */
-    private function rows(Server $server): array
+    /**
+     * @param string $media only the uploads which replace the file of this title, all if empty
+     * @return list<array{upload: Upload, percent: int, file: bool}>
+     */
+    private function rows(Server $server, string $media = ''): array
     {
+        $uploads = $this->uploads->ofServer($server->id);
+        if ($media !== '') {
+            $uploads = array_values(array_filter($uploads, static fn(Upload $upload): bool => $upload->mediaId === $media));
+        }
+
         return array_map(function (Upload $upload): array {
             $size = $this->store->size($upload->token);
 
             return ['upload' => $upload, 'percent' => (int)floor($size * 100 / max(1, $upload->size)), 'file' => $size === $upload->size];
-        }, $this->uploads->ofServer($server->id));
+        }, $uploads);
     }
 
     /** Largest file in bytes: the setting, and the limit of Tonveil if the key may see it. */
@@ -210,9 +234,12 @@ final class UploadController extends LibraryPages
         return Response::json(['error' => $message], $status);
     }
 
-    private function uploadPath(int $server): string
+    /** The page on which the list was used: a title or the upload. */
+    private function back(Server $server): string
     {
-        return \sprintf('%s/upload', $this->path($server));
+        $media = $this->request->input('media');
+
+        return Stream::isId($media) ? $this->titlePath($server->id, $media) : \sprintf('%s/upload', $this->path($server->id));
     }
 
     private function log(string $action, Server $server, Upload $upload): void

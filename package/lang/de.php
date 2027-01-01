@@ -548,4 +548,8 @@ return [
     'privacy.daries.radio-system.uploads.keep' => 'Sieben Tage nach Abschluss; unvollständige Uploads einen Tag.',
     'export.file_name' => 'Dateiname',
     'export.state' => 'Zustand',
+    'radio.upload.replace' => 'Datei ersetzen',
+    'radio.upload.replace_help' => 'Der Titel behält seine Angaben und bekommt diese Datei. Start- und Endpunkt gehen verloren.',
+    'radio.upload.replace_confirm' => 'Datei dieses Titels ersetzen? Die alte Datei und ihr Start- und Endpunkt gehen verloren.',
+    'radio.upload.file' => 'Datei',
 ];

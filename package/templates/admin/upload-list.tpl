@@ -38,12 +38,14 @@
                                     @if($row['upload']->state->value === 'failed' && $row['file'])
                                         <form method="post" action="{{ url(sprintf('%s/uploads/%d/retry', $path, $row['upload']->id)) }}">
                                             {{ csrf() }}
+                                            <input type="hidden" name="media" value="{{ $media }}">
                                             <button class="btn">{{ t('radio.upload.retry') }}</button>
                                         </form>
                                     @endif
                                     @if($row['upload']->state->value !== 'sending')
                                         <form method="post" action="{{ url(sprintf('%s/uploads/%d/cancel', $path, $row['upload']->id)) }}">
                                             {{ csrf() }}
+                                            <input type="hidden" name="media" value="{{ $media }}">
                                             <button class="btn">{{ t('radio.upload.remove') }}</button>
                                         </form>
                                     @endif
