@@ -95,7 +95,7 @@ DJs send directly to Tonveil; the website manages their accounts. Two rights, wh
 
 ## Requirements
 
-- Forenkern 1.0.18 or newer (1.x)
+- Forenkern 1.0.19 or newer (1.x)
 - PHP 8.4 or newer, with the curl extension (libcurl 7.85 or newer) for title, listeners and Tonveil
 
 ## Development

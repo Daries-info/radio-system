@@ -210,8 +210,8 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
     private function administration(Registrar $register, App $app): void
     {
         $manage = Station::MANAGE;
-        // An area of its own. Not through the registrar: that puts the heading "Packages" above the entries.
-        $app->adminMenu->add('radio', 'admin/radio/stations', 'radio.stations', 'music', $manage);
+        $register->adminSection('radio', 'admin.section.radio', 'music');
+        $register->adminMenu('radio', 'radio/stations', 'radio.stations', 'music', $manage);
         $register->adminGet('radio/stations', [AdminStationController::class, 'index'], $manage);
         $register->adminGet('radio/stations/new', [AdminStationController::class, 'create'], $manage);
         $register->adminPost('radio/stations/new', [AdminStationController::class, 'store'], $manage);
@@ -244,7 +244,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
 
             return $names === [] ? null : ['text' => t('radio.check.servers', ['names' => implode(', ', $names)]), 'path' => 'admin/radio/servers'];
         });
-        $app->adminMenu->add('radio', 'admin/radio/servers', 'radio.servers', 'cpu', $manage);
+        $register->adminMenu('radio', 'radio/servers', 'radio.servers', 'cpu', $manage);
         $register->adminGet('radio/servers', [ServerController::class, 'index'], $manage);
         $register->adminGet('radio/servers/new', [ServerController::class, 'create'], $manage);
         $register->adminPost('radio/servers/new', [ServerController::class, 'store'], $manage);
@@ -310,7 +310,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
     private function djPages(Registrar $register, App $app): void
     {
         $manage = DjAccount::MANAGE;
-        $app->adminMenu->add('radio', 'admin/radio/djs', 'radio.djs', 'users', $manage);
+        $register->adminMenu('radio', 'radio/djs', 'radio.djs', 'users', $manage);
         $register->adminGet('radio/djs', [DjController::class, 'index'], $manage);
         $register->adminGet('radio/djs/new/{id}', [DjController::class, 'create'], $manage);
         $register->adminPost('radio/djs/new/{id}', [DjController::class, 'store'], $manage);
