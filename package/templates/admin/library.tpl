@@ -9,6 +9,11 @@
             <h1>{{ t('radio.library') }}</h1>
             <p class="muted">{{ $server->name }}</p>
         </div>
+        @if($problem === null && $server->managesMedia())
+            <div class="row">
+                <a class="btn btn-main" href="{{ url(sprintf('%s/upload', $path)) }}">{{ icon('plus') }}{{ t('radio.upload') }}</a>
+            </div>
+        @endif
     </div>
 
     @if($problem !== null)

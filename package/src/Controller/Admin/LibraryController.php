@@ -17,16 +17,12 @@ use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
-use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerFailures;
-use Daries\Radio\Tonveil\Servers;
 use Daries\Radio\Tonveil\TonveilError;
 use Daries\Radio\Tonveil\TonveilException;
-use Daries\Radio\Tonveil\Transport;
-use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
 use Forenkern\View\Form;
@@ -34,13 +30,10 @@ use Forenkern\View\Form;
 use function Forenkern\t;
 
 /** Search, change and remove the titles of a server. */
-final class LibraryController extends Controller
+final class LibraryController extends LibraryPages
 {
-    private const string PATH = 'admin/radio/library';
     /** Refusals of Tonveil with a text of their own. */
     private const array CODES = ['not_found', 'conflict', 'validation_failed', 'location_unavailable'];
-
-    private Servers $servers { get => new Servers($this->app->db); }
 
     /** With a single server its titles at once. */
     public function index(): Response
@@ -174,27 +167,6 @@ final class LibraryController extends Controller
         );
     }
 
-    /** @return list<Server> those whose key may see titles */
-    private function readable(): array
-    {
-        return array_values(array_filter($this->servers->all(), static fn(Server $server): bool => $server->readsMedia()));
-    }
-
-    private function server(int $id): Server
-    {
-        $server = $this->found($this->servers->find($id));
-
-        return $server->readsMedia() ? $server : throw new HttpException(404);
-    }
-
-    /** A server whose titles may be changed now. */
-    private function writable(int $id): Server
-    {
-        $server = $this->server($id);
-
-        return $server->managesMedia() && LibraryAccess::problem($server) === null ? $server : throw new HttpException(403);
-    }
-
     private function form(Media $media): Form
     {
         $values = TitleChanges::values($media);
@@ -252,16 +224,6 @@ final class LibraryController extends Controller
         $this->app->adminLog->add(\sprintf('radio.library.%s', $action), \sprintf('%s · %s', $name, $server->name));
     }
 
-    private function titlePath(int $server, string $media): string
-    {
-        return \sprintf('%s/title/%s', $this->path($server), $media);
-    }
-
-    private function api(Server $server): MediaApi
-    {
-        return new MediaApi(new Clients($this->app->crypto, new Transport())->for($server));
-    }
-
     private function problem(Server $server): ?string
     {
         $problem = LibraryAccess::problem($server);
@@ -282,10 +244,5 @@ final class LibraryController extends Controller
             in_array($e->apiCode, self::CODES, true) => t(\sprintf('radio.library.error.%s', $e->apiCode)),
             default => t('radio.library.error.refused', ['code' => $e->apiCode]),
         };
-    }
-
-    private function path(int $server): string
-    {
-        return \sprintf('%s/%d', self::PATH, $server);
     }
 }

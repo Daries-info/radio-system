@@ -14,6 +14,8 @@ namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Dj\DjAccounts;
 use Daries\Radio\HostName;
+use Daries\Radio\Library\Uploads;
+use Daries\Radio\Library\UploadStore;
 use Daries\Radio\Station\Station;
 use Daries\Radio\Station\Stations;
 use Daries\Radio\Station\StreamSync;
@@ -124,7 +126,13 @@ final class ServerController extends Controller
         foreach ($this->stations->ofServer($server->id) as $station) {
             $this->stations->detach($station);
         }
+        // Read before the rows go with the server.
+        $uploads = new Uploads($this->app->db)->ofServer($server->id, all: true);
         $this->servers->delete($server->id);
+        $store = UploadStore::of($this->app->root);
+        foreach ($uploads as $upload) {
+            $store->delete($upload->token);
+        }
         $this->app->adminLog->add('radio.server.delete', $server->name);
 
         return $this->redirect(self::PATH, t('deleted'));

@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Tests;
 
+use Daries\Radio\Library\UploadLimits;
+use Daries\Radio\Library\UploadRun;
+use Daries\Radio\Library\UploadState;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
@@ -129,6 +132,15 @@ final class LanguageTest extends TestCase
         foreach (['year', 'time', 'start', 'end'] as $field) {
             self::assertContains(\sprintf('radio.library.error.%s', $field), $keys);
         }
+        foreach (UploadState::cases() as $state) {
+            self::assertContains(\sprintf('radio.upload.state.%s', $state->value), $keys);
+        }
+        foreach ([...UploadRun::ERRORS, 'format', 'type', 'empty', 'space'] as $error) {
+            self::assertContains(\sprintf('radio.upload.error.%s', $error), $keys);
+        }
+        foreach (['upload', 'replace'] as $action) {
+            self::assertContains(\sprintf('log.radio.library.%s', $action), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -170,6 +182,9 @@ final class LanguageTest extends TestCase
             'log.radio.station.delete',
             'task.daries.radio-system.status',
             'task.daries.radio-system.cleanup',
+            'task.daries.radio-system.uploads',
+            \sprintf('setting.%s', UploadLimits::SETTING),
+            \sprintf('setting.%s.help', UploadLimits::SETTING),
             \sprintf('setting.%s', History::KEEP_PLAYS),
             \sprintf('setting.%s', History::KEEP_LISTENERS),
         ] as $key) {
