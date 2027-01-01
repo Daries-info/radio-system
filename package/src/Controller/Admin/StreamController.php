@@ -452,13 +452,16 @@ final class StreamController extends Controller
     }
 
     /**
-     * The values as entered: get() would turn numbers which were left empty into 0.
+     * The values of the form, numbers which were left empty stay null.
      *
      * @return array<string, mixed>
      */
     private function entered(Form $form): array
     {
-        return array_map(static fn(array $field): mixed => $field['value'], $form->fields);
+        return array_map(
+            static fn(array $field): mixed => $field['type'] === 'int' ? $form->number($field['name']) : $field['value'],
+            $form->fields,
+        );
     }
 
     private function form(?Stream $stream): Form
