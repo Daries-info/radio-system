@@ -299,6 +299,9 @@ final class UploadRunTest extends TonveilTestCase
 
         $after = $this->reload($second);
         self::assertSame(['duplicate', true], [$after->error, $after->foundRemoved]);
+
+        $this->uploads->restored($this->server->id, $after->foundId);
+        self::assertFalse($this->reload($second)->foundRemoved);
     }
 
     public function testTheMarkOfAnUnclearAttemptSurvivesARefusal(): void

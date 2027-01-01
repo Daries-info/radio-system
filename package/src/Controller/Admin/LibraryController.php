@@ -18,6 +18,7 @@ use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
 use Daries\Radio\Library\UploadLimits;
+use Daries\Radio\Library\Uploads;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
@@ -159,6 +160,9 @@ final class LibraryController extends LibraryPages
             $run($api);
         } catch (TonveilException $e) {
             return $this->lost($server, $e);
+        }
+        if ($action === 'restore') {
+            new Uploads($this->app->db)->restored($server->id, $media->id);
         }
         $this->log($action, $server, $media);
 

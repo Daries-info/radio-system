@@ -63,6 +63,12 @@ final readonly class Uploads
         return $this->db->update('radio_uploads', $data + ['state' => $to->value, 'updated_at' => $now], ['id' => $id, 'state' => $from->value]) === 1;
     }
 
+    /** A title out of the bin: nothing offers to restore it any more. */
+    public function restored(int $server, string $media): void
+    {
+        $this->db->update('radio_uploads', ['found_removed' => 0], ['server_id' => $server, 'found_id' => $media]);
+    }
+
     /** Not while it is being sent. Returns whether it was removed. */
     public function delete(int $id): bool
     {

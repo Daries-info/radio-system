@@ -68,7 +68,7 @@ The streams of a server are managed on its page. What can be done there depends 
 
 ### Library
 
-The titles of a Tonveil server are managed under "Library" in the admin panel. It needs the right "Manage the radio library"; the crew area has nothing to do with it. The API key needs `media:read`, and for changes `media:write` and access to all streams, so a key restricted to streams only shows the titles.
+The titles of a Tonveil server are managed under "Library" in the admin panel. It needs the right "Manage the library of the radio"; the crew area has nothing to do with it. The API key needs `media:read`, and for changes `media:write` and access to all streams, so a key restricted to streams only shows the titles.
 
 - Search by title, artist, album or file name, filtered by type and state.
 - Change title, artist, album, genre, year, type, start and end point. There is no preview of the audio yet.
