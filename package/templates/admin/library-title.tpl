@@ -48,7 +48,7 @@
         @else
             <p class="note note-warn">{{ icon('triangle-alert') }}<span>{{ t('radio.upload.no_cron') }}</span></p>
         @endif
-        <div data-upload-list></div>
+        <div class="rs-uploads narrow" data-upload-list></div>
         <section class="panel narrow danger-zone">
             <h2>{{ t('radio.library.remove') }}</h2>
             <p class="muted">{{ t('radio.library.remove_help') }}</p>

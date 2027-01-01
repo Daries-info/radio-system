@@ -386,7 +386,9 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         foreach (['retry', 'cancel'] as $action) {
             $register->adminPost(\sprintf('radio/library/{id}/uploads/{upload}/%s', $action), [UploadController::class, $action], $manage);
         }
-        $register->js('js/upload.js', admin: true, when: static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/'));
+        $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/');
+        $register->js('js/upload.js', admin: true, when: $pages);
+        $register->css('library.css', admin: true, when: $pages);
         $register->job('upload', static function () use ($app): void {
             if (!UploadRun::possible()) {
                 return;

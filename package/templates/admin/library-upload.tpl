@@ -13,7 +13,7 @@
     @else
         @include('daries.radio-system::admin/upload-form', ['media' => ''])
     @endif
-    <div data-upload-list>
+    <div class="rs-uploads" data-upload-list>
         @include('daries.radio-system::admin/upload-list', ['rows' => $rows, 'path' => $path, 'media' => ''])
     </div>
 @endsection

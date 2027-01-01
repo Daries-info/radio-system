@@ -205,7 +205,7 @@ final class LibraryController extends LibraryPages
             'path' => $this->titlePath($server->id, $media->id),
             'list' => $this->path($server->id),
             'duration' => $media->durationMs > 0 ? TimeCode::format($media->durationMs) : '–',
-            'size' => \sprintf('%s MB', number_format($media->size / 1_048_576, 1)),
+            'size' => \sprintf('%s MB', number_format($media->size / 1_048_576, 1, t('format.decimal'), '')),
             'available' => $this->available,
             'formats' => UploadLimits::extensions(),
         ], $status);
