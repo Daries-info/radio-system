@@ -28,6 +28,15 @@ final class StreamSettingsTest extends TestCase
         self::assertSame([128, 192, 256, 320], $data['listener_bitrates']);
     }
 
+    public function testEmptyNumbersOfTheFormMayBeNull(): void
+    {
+        $data = StreamSettings::fromForm(['dj_port' => null, 'listener_port' => null, 'max_wait_seconds' => null] + StreamSettings::values(null));
+
+        self::assertArrayNotHasKey('dj_port', $data);
+        self::assertArrayNotHasKey('listener_port', $data);
+        self::assertNull($data['max_wait_seconds']);
+    }
+
     public function testOnlyChangesAreSent(): void
     {
         $stream = $this->stream();
