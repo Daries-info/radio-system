@@ -10,6 +10,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Account } from './fake-djs.ts';
+import type { Title } from './fake-media.ts';
 
 export interface Entry {
   id: number;
@@ -24,6 +25,10 @@ export interface State {
   status?: Record<string, Record<string, unknown>>;
   history?: Record<string, Entry[]>;
   djs?: Record<string, Account>;
+  media?: Record<string, Title>;
+  maxUploadMb?: number;
+  /** busy, no_space, no_location, internal or stored (carried out, answered with an error). */
+  failUpload?: string;
   /** Skip, on air and disconnect are carried out, but answered with an error. */
   failActions?: boolean;
 }
