@@ -13,9 +13,11 @@ declare(strict_types=1);
 namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\DjController;
+use Daries\Radio\Controller\Admin\LibraryController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
+use Daries\Radio\Controller\Admin\UploadController;
 use Daries\Radio\Controller\CrewController;
 use Daries\Radio\Controller\DjAccessController;
 use Daries\Radio\Controller\NowController;
@@ -28,6 +30,12 @@ use Daries\Radio\Dj\DjAccounts;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Dj\DjSync;
 use Daries\Radio\Dj\ForumMembers;
+use Daries\Radio\Library\LibraryAccess;
+use Daries\Radio\Library\UploadCleanup;
+use Daries\Radio\Library\UploadLimits;
+use Daries\Radio\Library\UploadRun;
+use Daries\Radio\Library\Uploads;
+use Daries\Radio\Library\UploadStore;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\HeaderMenu;
@@ -54,6 +62,7 @@ use Forenkern\Http\Route;
 use Forenkern\Package\Lifecycle;
 use Forenkern\Package\Registrar;
 use Forenkern\Settings\Setting;
+use Forenkern\Support\Files;
 use Forenkern\View\Html;
 use Forenkern\User\Permission;
 use Forenkern\User\User;
@@ -72,6 +81,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->permission(new Permission(CrewAccess::CONTROL, 'radio'));
         $register->permission(new Permission(DjAccount::RIGHT, 'radio'));
         $register->permission(new Permission(DjAccount::MANAGE, 'admin'));
+        $register->permission(new Permission(LibraryAccess::MANAGE, 'admin'));
 
         $register->provide(static fn(): RadioPage => new RadioPage());
 
@@ -82,6 +92,8 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $this->administration($register, $register->app);
         $this->servers($register, $register->app);
         $this->djs($register, $register->app);
+        $this->library($register);
+        $this->uploads($register, $register->app);
     }
 
     public function installed(App $app): void
@@ -94,6 +106,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
     public function removing(App $app): void
     {
         new HeaderMenu($app->menus)->remove();
+        Files::remove(\sprintf('%s/storage/radio-system', $app->root));
     }
 
     private function website(Registrar $register, App $app): void
@@ -344,6 +357,81 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
 
             return $names === [] ? null : ['text' => t('radio.check.djs', ['names' => implode(', ', array_keys($names))]), 'path' => 'admin/radio/djs'];
         });
+    }
+
+    /** The titles of the servers in the admin panel. */
+    private function library(Registrar $register): void
+    {
+        $manage = LibraryAccess::MANAGE;
+        $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
+        $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
+        $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
+        $register->adminGet('radio/library/{id}/title/{mid}', [LibraryController::class, 'title'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}', [LibraryController::class, 'update'], $manage);
+        foreach (['remove', 'restore', 'delete'] as $action) {
+            $register->adminPost(\sprintf('radio/library/{id}/title/{mid}/%s', $action), [LibraryController::class, $action], $manage);
+        }
+    }
+
+    /** Files for the library: the pages, the job which hands them over and what forgets them. */
+    private function uploads(Registrar $register, App $app): void
+    {
+        $manage = LibraryAccess::MANAGE;
+        $register->setting(new Setting(UploadLimits::SETTING, 'radio', 'int', UploadLimits::DEFAULT_MB, min: 1, max: UploadLimits::MAX_MB));
+        $register->adminGet('radio/library/{id}/upload', [UploadController::class, 'page'], $manage);
+        $register->adminPost('radio/library/{id}/upload', [UploadController::class, 'start'], $manage);
+        $register->adminGet('radio/library/{id}/upload/{token}', [UploadController::class, 'position'], $manage);
+        $register->adminPost('radio/library/{id}/upload/{token}', [UploadController::class, 'part'], $manage);
+        $register->adminGet('radio/library/{id}/uploads', [UploadController::class, 'state'], $manage);
+        foreach (['retry', 'cancel'] as $action) {
+            $register->adminPost(\sprintf('radio/library/{id}/uploads/{upload}/%s', $action), [UploadController::class, $action], $manage);
+        }
+        $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/');
+        $register->js('js/upload.js', admin: true, when: $pages);
+        $register->css('library.css', admin: true, when: $pages);
+        $register->job('upload', static function () use ($app): void {
+            if (!UploadRun::possible()) {
+                return;
+            }
+            set_time_limit(0);
+            ignore_user_abort(true);
+            $wait = UploadRun::of($app)->run();
+            if ($wait !== null) {
+                // An own key, so that a delayed job never holds back one which can run now.
+                $app->jobs->add(UploadRun::JOB, delay: $wait, key: $wait > 0 ? 'upload-later' : 'upload');
+            }
+        });
+        // Also starts the job again if a run died.
+        $register->task('uploads', 5, static function () use ($app): void {
+            $uploads = new Uploads($app->db);
+            new UploadCleanup($uploads, UploadStore::of($app->root))->run(time());
+            if ($uploads->waiting(time())) {
+                $app->jobs->add(UploadRun::JOB, key: 'upload');
+            }
+        });
+        // An exception here would stop the deletion of the member.
+        $register->on(UserDeleting::class, static function (UserDeleting $event) use ($app): void {
+            $uploads = new Uploads($app->db);
+            $store = UploadStore::of($app->root);
+            foreach ($uploads->forgetMember($event->userId) as $upload) {
+                $uploads->delete($upload->id);
+                try {
+                    $store->delete($upload->token);
+                } catch (\Throwable) {
+                    // The cleanup removes files without an entry.
+                }
+            }
+        });
+        $register->personalData('daries.radio-system.uploads', static fn(int $user): array => $app->db->all(
+            'SELECT v.name AS radio_server, u.name AS file_name, u.state, u.created_at
+                FROM {radio_uploads} u JOIN {radio_servers} v ON v.id = u.server_id
+                WHERE u.user_id = ? ORDER BY u.id',
+            [$user],
+        ));
+        $register->check(static fn(): ?array => $app->user->can($manage) && !UploadRun::available((string)$app->settings->get('system.cron'))
+            && array_any(new Servers($app->db)->all(), static fn(Server $server): bool => $server->managesMedia())
+            ? ['text' => t('radio.check.upload_cron'), 'path' => 'admin/tasks']
+            : null);
     }
 
     private function streams(Registrar $register, string $manage): void

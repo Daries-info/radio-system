@@ -12,6 +12,9 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Tests;
 
+use Daries\Radio\Library\UploadLimits;
+use Daries\Radio\Library\UploadRun;
+use Daries\Radio\Library\UploadState;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
@@ -24,6 +27,7 @@ use Daries\Radio\Crew\LiveCommand;
 use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
+use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\StreamSettings;
 use Daries\Radio\Tonveil\StreamStatus;
 use Daries\Radio\Tonveil\TonveilError;
@@ -111,6 +115,32 @@ final class LanguageTest extends TestCase
         }
         self::assertContains('radio.crew.unknown', $keys);
         self::assertContains('radio.crew.log_unknown', $keys);
+        foreach (Media::TYPES as $type) {
+            self::assertContains(\sprintf('radio.library.type.%s', $type), $keys);
+        }
+        foreach (Media::STATES as $state) {
+            self::assertContains(\sprintf('radio.library.state.%s', $state), $keys);
+        }
+        foreach (['remove', 'restore', 'delete'] as $action) {
+            self::assertContains(\sprintf('radio.library.done.%s', $action), $keys);
+            self::assertContains(\sprintf('log.radio.library.%s', $action), $keys);
+        }
+        self::assertContains('log.radio.library.edit', $keys);
+        foreach (['not_found', 'conflict', 'validation_failed', 'location_unavailable', 'not_removed'] as $code) {
+            self::assertContains(\sprintf('radio.library.error.%s', $code), $keys);
+        }
+        foreach (['year', 'time', 'start', 'end'] as $field) {
+            self::assertContains(\sprintf('radio.library.error.%s', $field), $keys);
+        }
+        foreach (UploadState::cases() as $state) {
+            self::assertContains(\sprintf('radio.upload.state.%s', $state->value), $keys);
+        }
+        foreach ([...UploadRun::ERRORS, 'format', 'type', 'empty', 'space'] as $error) {
+            self::assertContains(\sprintf('radio.upload.error.%s', $error), $keys);
+        }
+        foreach (['upload', 'replace'] as $action) {
+            self::assertContains(\sprintf('log.radio.library.%s', $action), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -126,6 +156,7 @@ final class LanguageTest extends TestCase
             'perm.daries.radio-system.server',
             'perm.daries.radio-system.crew',
             'perm.daries.radio-system.live',
+            'perm.daries.radio-system.library',
             'log.radio.server.create',
             'log.radio.server.update',
             'log.radio.server.trust',
@@ -151,6 +182,9 @@ final class LanguageTest extends TestCase
             'log.radio.station.delete',
             'task.daries.radio-system.status',
             'task.daries.radio-system.cleanup',
+            'task.daries.radio-system.uploads',
+            \sprintf('setting.%s', UploadLimits::SETTING),
+            \sprintf('setting.%s.help', UploadLimits::SETTING),
             \sprintf('setting.%s', History::KEEP_PLAYS),
             \sprintf('setting.%s', History::KEEP_LISTENERS),
         ] as $key) {

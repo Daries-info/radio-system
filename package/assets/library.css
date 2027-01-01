@@ -1,0 +1,15 @@
+/* Radio system: the upload of the library in the admin panel. */
+
+.rs-uploads > section {
+  margin-top: 1.25rem;
+}
+
+[data-upload-queue] {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-upload-queue]:empty {
+  margin: 0;
+}

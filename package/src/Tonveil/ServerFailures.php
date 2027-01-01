@@ -22,6 +22,10 @@ final readonly class ServerFailures
     /** Returns whether it concerns the whole server, so that no further request makes sense. */
     public function note(Server $server, TonveilException $e, int $now): bool
     {
+        // Only uploads are refused then, the server itself works.
+        if ($e->apiCode === 'busy' || $e->apiCode === 'no_space') {
+            return false;
+        }
         $failed = ['error' => $e->error->value, 'failures' => $server->failures + 1, 'checked_at' => $now];
         switch ($e->error) {
             case TonveilError::Unauthorized:

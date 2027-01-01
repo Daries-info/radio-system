@@ -20,6 +20,7 @@ The package is in early development.
 - Tonveil servers, managed in the admin panel under Radio system: connection, version, role and rights of the API key
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
+- Library of a Tonveil server in the admin panel: search, edit, remove and restore titles, upload files and replace the file of a title
 - A crew area which shows what the streams are doing and lets the crew skip titles, put a waiting DJ on air and disconnect DJs
 - DJs: members choose their own password for sending live and find the connection data; the station page shows who is on air
 - User interface in English and German
@@ -65,6 +66,17 @@ The streams of a server are managed on its page. What can be done there depends 
 - Deleting a stream or a server here switches off its stations and keeps their history. A stream deleted in Tonveil leaves its station in place, with a warning in the admin panel.
 - The export has everything which was on air from one day to another, at most 366 days, with the times in the zone of the stream: start, duration, artist, title, source, type and name of the DJ.
 
+### Library
+
+The titles of a Tonveil server are managed under "Library" in the admin panel. It needs the right "Manage the library of the radio"; the crew area has nothing to do with it. The API key needs `media:read`, and for changes `media:write` and access to all streams, so a key restricted to streams only shows the titles.
+
+- Search by title, artist, album or file name, filtered by type and state.
+- Change title, artist, album, genre, year, type, start and end point. There is no preview of the audio yet.
+- "Move to the bin" keeps the file, deleting for good is only possible from there.
+- Files are uploaded in parts, so the limits of PHP do not matter. Each lies below `storage/radio-system` until it was handed over to Tonveil, one after the other, and is deleted afterwards. The largest size is set in the settings of the radio (1024 MB at first); the limit of Tonveil applies as well.
+- The handover runs after a page request or by cron job. On a web server without PHP-FPM it needs the cron job of the server; without it nothing can be uploaded.
+- Replacing the file keeps the details of a title; start and end point are lost.
+
 ### Crew area
 
 The page `radio/crew` shows every active Tonveil station, whoever may see it on the website, and updates itself every five seconds. In the header menu it is listed next to the stations below the heading "Radio", which can be changed in the menu settings of the ACP. Two rights, which groups do not have at first: "See the crew area of the radio" and "Control what is on air". Guests never get in.
@@ -108,11 +120,11 @@ bin/prepare-forenkern.sh /path/to/forenkern   # once per Forenkern version
 npm run build                                 # dist/forenkern.daries.radio-system.zip
 bin/check.sh                                  # everything, before a pull request
 php8.4 bin/install.php /path/to/test/site     # install or update in a test installation
-php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations and servers
+php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations, servers and titles
 node bin/test-stream.ts cert key address port [status port] # test tone and status pages
 ```
 
-Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well, its certificate confirmed, and the stream named in `streamID` taken over as a station.
+Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well, its certificate confirmed, the stream named in `streamID` taken over as a station and its library filled with short generated recordings.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 

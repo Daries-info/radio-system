@@ -142,6 +142,17 @@ final readonly class Server
         return $this->allStreams && $this->has('djs:read') && $this->has('djs:write');
     }
 
+    public function readsMedia(): bool
+    {
+        return $this->has('media:read');
+    }
+
+    /** Whether the key may change titles. Tonveil refuses it to keys restricted to streams. */
+    public function managesMedia(): bool
+    {
+        return $this->allStreams && $this->readsMedia() && $this->has('media:write');
+    }
+
     /** Whether someone has to look at it. A short outage is no reason yet. */
     public function needsAttention(): bool
     {

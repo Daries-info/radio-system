@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { FakeDjs } from './fake-djs.ts';
+import { FakeMedia } from './fake-media.ts';
 import { FakeStreams } from './fake-streams.ts';
 
 export class FakeTonveil {
@@ -24,25 +25,29 @@ export class FakeTonveil {
   private readonly health: string;
   private readonly streams: FakeStreams;
   private readonly djs: FakeDjs;
+  private readonly media: FakeMedia;
 
   constructor(log: string, health = 'ok', state = `${log}.state`) {
     this.log = log;
     this.health = health;
     this.streams = new FakeStreams(state);
     this.djs = new FakeDjs(state);
+    this.media = new FakeMedia(state);
   }
 
   handle(request: IncomingMessage, response: ServerResponse): void {
-    let body = '';
-    request.on('data', (chunk) => (body += chunk));
-    request.on('end', () => this.route(request, response, body));
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => chunks.push(chunk));
+    request.on('end', () => this.route(request, response, Buffer.concat(chunks)));
   }
 
-  private route(request: IncomingMessage, response: ServerResponse, body: string): void {
+  private route(request: IncomingMessage, response: ServerResponse, content: Buffer): void {
     const path = request.url ?? '';
     const method = request.method ?? 'GET';
     const authorization = request.headers.authorization;
-    const data = body === '' ? {} : (JSON.parse(body) as Record<string, unknown>);
+    // Files are only noted with their size.
+    const file = request.headers['content-type'] === 'application/octet-stream';
+    const data = file ? { size: content.length } : content.length === 0 ? {} : (JSON.parse(content.toString()) as Record<string, unknown>);
     appendFileSync(this.log, `${JSON.stringify({ path, method, body: data, authorization: authorization !== undefined })}\n`);
     const key = authorization?.replace('Bearer ', '') ?? '';
     if (path === '/api/v1/health') {
@@ -53,14 +58,14 @@ export class FakeTonveil {
       this.answer(response, key, this.identity(key));
       return;
     }
-    if (path.startsWith('/api/v1/streams') || path.startsWith('/api/v1/djs')) {
-      // Keys which stand for an error answer the streams and DJs with it too.
+    if (/^\/api\/v1\/(streams|djs|media|settings)/.test(path)) {
+      // Keys which stand for an error answer these with it too.
       if (key !== 'ok') {
         this.answer(response, key, {});
         return;
       }
       const url = new URL(path, 'https://localhost');
-      const reply = this.djs.reply(method, url, data) ?? this.streams.reply(method, url, data);
+      const reply = this.media.reply(method, url, content) ?? this.djs.reply(method, url, data) ?? this.streams.reply(method, url, data);
       if (reply === undefined) {
         return;
       }
@@ -77,7 +82,7 @@ export class FakeTonveil {
       id: '5f7954e2-8f45-4172-8948-f113c3662cf6',
       name: 'website',
       role: 'manager',
-      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:read', 'djs:write', 'media:read'],
+      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:read', 'djs:write', 'media:read', 'media:write', 'settings:read'],
       all_streams: true,
       stream_ids: [],
       server_version: '0.9.5',
