@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio;
 
 use Daries\Radio\Controller\Admin\DjController;
+use Daries\Radio\Controller\Admin\LibraryController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
@@ -28,6 +29,7 @@ use Daries\Radio\Dj\DjAccounts;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Dj\DjSync;
 use Daries\Radio\Dj\ForumMembers;
+use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\HeaderMenu;
@@ -72,6 +74,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->permission(new Permission(CrewAccess::CONTROL, 'radio'));
         $register->permission(new Permission(DjAccount::RIGHT, 'radio'));
         $register->permission(new Permission(DjAccount::MANAGE, 'admin'));
+        $register->permission(new Permission(LibraryAccess::MANAGE, 'admin'));
 
         $register->provide(static fn(): RadioPage => new RadioPage());
 
@@ -82,6 +85,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $this->administration($register, $register->app);
         $this->servers($register, $register->app);
         $this->djs($register, $register->app);
+        $this->library($register);
     }
 
     public function installed(App $app): void
@@ -344,6 +348,15 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
 
             return $names === [] ? null : ['text' => t('radio.check.djs', ['names' => implode(', ', array_keys($names))]), 'path' => 'admin/radio/djs'];
         });
+    }
+
+    /** The titles of the servers in the admin panel. */
+    private function library(Registrar $register): void
+    {
+        $manage = LibraryAccess::MANAGE;
+        $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
+        $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
+        $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
     }
 
     private function streams(Registrar $register, string $manage): void
