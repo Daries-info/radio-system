@@ -73,6 +73,16 @@ final class Client
     }
 
     /**
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    public function upload(string $method, string $path, FileBody $file): array
+    {
+        return $this->changed($this->transport->upload($method, $this->address, $path, $this->pin, $this->key, $file));
+    }
+
+    /**
      * @param array<string, mixed>|null $body
      * @return array<mixed>
      *
@@ -80,7 +90,18 @@ final class Client
      */
     private function change(string $method, string $path, #[\SensitiveParameter] ?array $body): array
     {
-        $answer = $this->transport->send($method, $this->address, $path, $this->pin, $this->key, $body);
+        return $this->changed($this->transport->send($method, $this->address, $path, $this->pin, $this->key, $body));
+    }
+
+    /**
+     * The answer to a change.
+     *
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    private function changed(Answer $answer): array
+    {
         try {
             return $this->read($answer);
         } catch (TonveilException $e) {

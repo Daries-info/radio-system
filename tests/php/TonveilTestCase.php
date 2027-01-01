@@ -72,6 +72,17 @@ abstract class TonveilTestCase extends TestCase
         $this->fake->stop();
     }
 
+    protected static function certificate(): string
+    {
+        return self::$certificate->certificateFile;
+    }
+
+    /** For files of the test, removed with the certificates. */
+    protected function folder(): string
+    {
+        return self::$certificate->folder;
+    }
+
     protected function clients(): Clients
     {
         return new Clients($this->crypto, new Transport(self::$certificate->certificateFile, 2));
