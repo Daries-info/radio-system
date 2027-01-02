@@ -174,6 +174,9 @@ final class LanguageTest extends TestCase
         foreach (['not_found', 'conflict', 'validation_failed'] as $code) {
             self::assertContains(\sprintf('radio.playlist.error.%s', $code), $keys);
         }
+        foreach (['hours', 'minutes', 'seconds'] as $unit) {
+            self::assertContains(\sprintf('radio.playlist.duration.%s', $unit), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }

@@ -23,14 +23,20 @@ final class TimeCode
         return $tenths ? \sprintf('%s,%d', $text, $tenth % 10) : $text;
     }
 
-    /** For sums: h:mm:ss from one hour on. */
-    public static function total(int $milliseconds): string
+    /**
+     * A sum in the units which are written out: hours and minutes from one hour on.
+     *
+     * @return array{'hours'|'minutes'|'seconds', array<string, int>}
+     */
+    public static function total(int $milliseconds): array
     {
         $seconds = intdiv($milliseconds + 500, 1000);
 
-        return $seconds < 3600
-            ? \sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60)
-            : \sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
+        return match (true) {
+            $seconds >= 3600 => ['hours', ['h' => intdiv($seconds, 3600), 'm' => intdiv($seconds, 60) % 60]],
+            $seconds >= 60 => ['minutes', ['m' => intdiv($seconds, 60), 's' => $seconds % 60]],
+            default => ['seconds', ['s' => $seconds]],
+        };
     }
 
     /** Milliseconds of "ss", "m:ss" or "h:mm:ss" with an optional fraction, null if it is none. */

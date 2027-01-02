@@ -410,6 +410,7 @@ final class PlaylistController extends PlaylistPages
         }
         $links = $server->readsMedia() && $this->app->user->can(LibraryAccess::MANAGE);
         $changes = $this->changes($server, $detail->playlist);
+        [$unit, $parts] = TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries)));
 
         return [
             'entries' => array_map(static fn(PlaylistEntry $entry): array => [
@@ -419,7 +420,7 @@ final class PlaylistController extends PlaylistPages
                 'state' => $entry->media->state,
                 'url' => $links ? \sprintf('admin/radio/library/%d/title/%s', $server->id, $entry->media->id) : null,
             ], $detail->entries),
-            'total' => TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries))),
+            'total' => t(\sprintf('radio.playlist.duration.%s', $unit), $parts),
             'adds' => $changes && $server->readsMedia(),
             'sortable' => $changes && count($detail->entries) <= PlaylistsApi::MAX_ITEMS,
             'tooLong' => count($detail->entries) > PlaylistsApi::MAX_ITEMS,

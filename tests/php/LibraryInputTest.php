@@ -66,4 +66,15 @@ final class LibraryInputTest extends TestCase
             TimeCode::format(0), TimeCode::format(185250), TimeCode::format(5400000, tenths: false), TimeCode::format(59960),
         ]);
     }
+
+    public function testASumIsNamedInUnits(): void
+    {
+        self::assertSame([
+            ['seconds', ['s' => 0]],
+            ['minutes', ['m' => 1, 's' => 22]],
+            ['minutes', ['m' => 59, 's' => 59]],
+            ['hours', ['h' => 1, 'm' => 0]],
+            ['hours', ['h' => 26, 'm' => 3]],
+        ], array_map(TimeCode::total(...), [0, 82000, 3599000, 3599600, 93784000]));
+    }
 }
