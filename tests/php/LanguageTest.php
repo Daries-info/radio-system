@@ -28,6 +28,7 @@ use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\Media;
+use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\StreamSettings;
 use Daries\Radio\Tonveil\StreamStatus;
 use Daries\Radio\Tonveil\TonveilError;
@@ -117,6 +118,15 @@ final class LanguageTest extends TestCase
         self::assertContains('radio.crew.log_unknown', $keys);
         foreach (Media::TYPES as $type) {
             self::assertContains(\sprintf('radio.library.type.%s', $type), $keys);
+        }
+        foreach (RotationLevel::cases() as $level) {
+            self::assertContains(\sprintf('radio.rotation.level.%s', $level->value), $keys);
+        }
+        foreach (['create', 'rename', 'delete'] as $action) {
+            self::assertContains(\sprintf('log.radio.category.%s', $action), $keys);
+        }
+        foreach (['create', 'delete'] as $action) {
+            self::assertContains(\sprintf('radio.category.done.%s', $action), $keys);
         }
         foreach (Media::STATES as $state) {
             self::assertContains(\sprintf('radio.library.state.%s', $state), $keys);

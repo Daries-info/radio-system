@@ -14,6 +14,7 @@ namespace Daries\Radio\Library;
 
 use Closure;
 use Daries\Radio\Tonveil\Media;
+use Daries\Radio\Tonveil\Stream;
 
 final readonly class LibraryFilter
 {
@@ -25,6 +26,7 @@ final readonly class LibraryFilter
         /** Without one, removed titles are left out. */
         public string $state = '',
         public int $page = 1,
+        public string $category = '',
     ) {}
 
     /** @param Closure(string): string $query */
@@ -32,12 +34,14 @@ final readonly class LibraryFilter
     {
         $type = $query('type');
         $state = $query('state');
+        $category = $query('category');
 
         return new self(
             mb_substr(trim($query('q')), 0, 200),
             in_array($type, Media::TYPES, true) ? $type : '',
             in_array($state, Media::STATES, true) ? $state : '',
             max(1, min(1_000_000, (int)$query('page'))),
+            Stream::isId($category) ? strtolower($category) : '',
         );
     }
 
@@ -55,7 +59,7 @@ final readonly class LibraryFilter
     public function query(int $page): array
     {
         return array_filter(
-            ['q' => $this->search, 'type' => $this->type, 'state' => $this->state, 'page' => $page > 1 ? $page : ''],
+            ['q' => $this->search, 'type' => $this->type, 'state' => $this->state, 'category' => $this->category, 'page' => $page > 1 ? $page : ''],
             static fn(string|int $value): bool => $value !== '',
         );
     }

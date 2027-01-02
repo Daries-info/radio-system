@@ -14,17 +14,27 @@ namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\UploadRun;
+use Daries\Radio\Tonveil\CategoriesApi;
+use Daries\Radio\Tonveil\Client;
 use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
+use Daries\Radio\Tonveil\ServerFailures;
 use Daries\Radio\Tonveil\Servers;
+use Daries\Radio\Tonveil\TonveilError;
+use Daries\Radio\Tonveil\TonveilException;
 use Daries\Radio\Tonveil\Transport;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 
+use function Forenkern\t;
+
 abstract class LibraryPages extends Controller
 {
     protected const string PATH = 'admin/radio/library';
+
+    /** Refusals of Tonveil with a text of their own. */
+    private const array CODES = ['not_found', 'conflict', 'validation_failed', 'location_unavailable'];
 
     protected Servers $servers { get => new Servers($this->app->db); }
 
@@ -60,9 +70,42 @@ abstract class LibraryPages extends Controller
         return LibraryAccess::problem($server) === null ? $server : throw new HttpException(403);
     }
 
+    /** Why the server cannot be asked now, as a text. */
+    protected function problem(Server $server): ?string
+    {
+        $problem = LibraryAccess::problem($server);
+
+        return $problem === null ? null : t(\sprintf('radio.server.hint.%s', $problem));
+    }
+
+    /** Notes the failure at the server and tells it. */
+    protected function failed(Server $server, TonveilException $e): string
+    {
+        if ($e->unknown) {
+            return t('radio.library.unknown');
+        }
+        new ServerFailures($this->servers)->note($server, $e, time());
+
+        return match (true) {
+            $e->error !== TonveilError::Refused => t(\sprintf('radio.server.hint.%s', $e->error->value)),
+            in_array($e->apiCode, self::CODES, true) => t(\sprintf('radio.library.error.%s', $e->apiCode)),
+            default => t('radio.library.error.refused', ['code' => $e->apiCode]),
+        };
+    }
+
     protected function api(Server $server): MediaApi
     {
-        return new MediaApi(new Clients($this->app->crypto, new Transport())->for($server));
+        return new MediaApi($this->client($server));
+    }
+
+    protected function categoriesApi(Server $server): CategoriesApi
+    {
+        return new CategoriesApi($this->client($server));
+    }
+
+    private function client(Server $server): Client
+    {
+        return new Clients($this->app->crypto, new Transport())->for($server);
     }
 
     protected function path(int $server): string

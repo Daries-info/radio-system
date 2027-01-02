@@ -32,6 +32,10 @@
                 <dt>{{ t('radio.library.file_name') }}</dt>
                 <dd>{{ $media->originalName }}</dd>
             </div>
+            <div>
+                <dt>{{ t('radio.library.categories') }}</dt>
+                <dd>{{ $categories === [] ? '–' : implode(', ', $categories) }}</dd>
+            </div>
         </dl>
     </section>
     @if(!$writes)
@@ -41,6 +45,9 @@
             {{ csrf() }}
             <input type="hidden" name="base" value="{{ $base }}">
             @include('form', ['form' => $form])
+            @if(isset($form->fields['categories']))
+                <input type="hidden" name="has_categories" value="1">
+            @endif
             <button class="btn btn-main">{{ t('save') }}</button>
         </form>
         @if($available)

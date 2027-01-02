@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
 use Daries\Radio\Controller\Admin\ServerController;
@@ -366,6 +367,11 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
         $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
         $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
+        $register->adminGet('radio/library/{id}/categories', [CategoryController::class, 'index'], $manage);
+        $register->adminPost('radio/library/{id}/categories', [CategoryController::class, 'create'], $manage);
+        $register->adminGet('radio/library/{id}/categories/{cid}', [CategoryController::class, 'edit'], $manage);
+        $register->adminPost('radio/library/{id}/categories/{cid}', [CategoryController::class, 'update'], $manage);
+        $register->adminPost('radio/library/{id}/categories/{cid}/delete', [CategoryController::class, 'delete'], $manage);
         $register->adminGet('radio/library/{id}/title/{mid}', [LibraryController::class, 'title'], $manage);
         $register->adminPost('radio/library/{id}/title/{mid}', [LibraryController::class, 'update'], $manage);
         foreach (['remove', 'restore', 'delete'] as $action) {

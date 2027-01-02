@@ -19,11 +19,10 @@ use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
 use Daries\Radio\Library\UploadLimits;
 use Daries\Radio\Library\Uploads;
+use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Server;
-use Daries\Radio\Tonveil\ServerFailures;
-use Daries\Radio\Tonveil\TonveilError;
 use Daries\Radio\Tonveil\TonveilException;
 use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
@@ -34,9 +33,6 @@ use function Forenkern\t;
 /** Search, change and remove the titles of a server. */
 final class LibraryController extends LibraryPages
 {
-    /** Refusals of Tonveil with a text of their own. */
-    private const array CODES = ['not_found', 'conflict', 'validation_failed', 'location_unavailable'];
-
     /** With a single server its titles at once. */
     public function index(): Response
     {
@@ -54,13 +50,16 @@ final class LibraryController extends LibraryPages
         $items = [];
         $total = 0;
         $problem = $this->problem($server);
+        $categories = [];
         if ($problem === null) {
             try {
-                $page = $this->api($server)->page($filter->search, $filter->type, $filter->state, LibraryFilter::PER_PAGE, $filter->offset());
+                $categories = $this->categoriesApi($server)->all();
+                $page = $this->api($server)->page($filter->search, $filter->type, $filter->state, LibraryFilter::PER_PAGE, $filter->offset(), $filter->category);
                 $total = $page->total;
                 $items = array_map(static fn(Media $media): array => [
                     'media' => $media,
                     'duration' => $media->durationMs > 0 ? TimeCode::format($media->durationMs, tenths: false) : '–',
+                    'categories' => self::names($media, $categories),
                 ], $page->items);
             } catch (TonveilException $e) {
                 $problem = $this->failed($server, $e);
@@ -78,6 +77,7 @@ final class LibraryController extends LibraryPages
             'path' => $this->path($server->id),
             'types' => Media::TYPES,
             'states' => Media::STATES,
+            'categories' => $categories,
         ]);
     }
 
@@ -93,7 +93,9 @@ final class LibraryController extends LibraryPages
             return $this->lost($server, $e);
         }
 
-        return $this->titlePage($server, $media, $this->form($media));
+        $categories = $this->categories($server);
+
+        return $this->titlePage($server, $media, $this->form($media, $categories), $categories);
     }
 
     public function update(int $id, string $mid): Response
@@ -104,20 +106,34 @@ final class LibraryController extends LibraryPages
         } catch (TonveilException $e) {
             return $this->lost($server, $e);
         }
-        if ($this->request->input('base') !== TitleChanges::fingerprint($media)) {
-            return $this->titlePage($server, $media, $this->form($media), t('radio.library.changed'), 409);
+        $path = $this->titlePath($server->id, $media->id);
+        $categories = $this->categories($server);
+        // Without the list the checked ones cannot be read: nothing must be lost unnoticed.
+        if ($categories === null && $this->request->input('has_categories') === '1') {
+            return $this->redirect($path, t('radio.library.error.categories'), 'error');
         }
-        $form = $this->form($media)->read($this->request);
-        /** @var array<string, string> $input */
-        $input = array_map(static fn(array $field): string => (string)$field['value'], $form->fields);
-        $changes = TitleChanges::read($media, $input);
+        if ($this->request->input('base') !== TitleChanges::fingerprint($media)) {
+            return $this->titlePage($server, $media, $this->form($media, $categories), $categories, t('radio.library.changed'), 409);
+        }
+        $form = $this->form($media, $categories)->read($this->request);
+        $input = [];
+        $checked = null;
+        foreach ($form->fields as $name => $field) {
+            if ($name === 'categories') {
+                /** @var list<string> $checked */
+                $checked = $this->request->input('has_categories') === '1' ? $field['value'] : null;
+            } else {
+                $input[$name] = (string)$field['value'];
+            }
+        }
+        $standard = array_find($categories ?? [], static fn(Category $category): bool => $category->default);
+        $changes = TitleChanges::read($media, $input, $checked, $standard->id ?? '');
         foreach ($changes->errors as $field => $key) {
             $form->error($field, t($key));
         }
         if (!$form->valid) {
-            return $this->titlePage($server, $media, $form, status: 422);
+            return $this->titlePage($server, $media, $form, $categories, status: 422);
         }
-        $path = $this->titlePath($server->id, $media->id);
         if ($changes->changes !== []) {
             try {
                 $media = $this->api($server)->update($media->id, $changes->changes);
@@ -172,7 +188,32 @@ final class LibraryController extends LibraryPages
         );
     }
 
-    private function form(Media $media): Form
+    /** @return array<string, Category>|null null if they cannot be asked for */
+    private function categories(Server $server): ?array
+    {
+        try {
+            return $this->categoriesApi($server)->all();
+        } catch (TonveilException $e) {
+            $this->failed($server, $e);
+
+            return null;
+        }
+    }
+
+    /**
+     * @param array<string, Category> $categories
+     * @return list<string> names of those of the title
+     */
+    private static function names(Media $media, array $categories): array
+    {
+        return array_values(array_map(
+            static fn(Category $category): string => $category->name,
+            array_filter($categories, static fn(Category $category): bool => in_array($category->id, $media->categoryIds, true)),
+        ));
+    }
+
+    /** @param array<string, Category>|null $categories */
+    private function form(Media $media, ?array $categories): Form
     {
         $values = TitleChanges::values($media);
         $types = [];
@@ -194,16 +235,24 @@ final class LibraryController extends LibraryPages
             ]);
         }
 
+        if ($categories !== null && $categories !== []) {
+            $form->add('categories', 'checks', t('radio.library.categories'), $media->categoryIds, [
+                'options' => array_map(static fn(Category $category): string => $category->name, $categories),
+            ]);
+        }
+
         return $form;
     }
 
-    private function titlePage(Server $server, Media $media, Form $form, string $note = '', int $status = 200): Response
+    /** @param array<string, Category>|null $categories */
+    private function titlePage(Server $server, Media $media, Form $form, ?array $categories, string $note = '', int $status = 200): Response
     {
         return $this->view('daries.radio-system::admin/library-title', [
             'server' => $server,
             'media' => $media,
             'form' => $form,
             'note' => $note,
+            'categories' => self::names($media, $categories ?? []),
             'base' => TitleChanges::fingerprint($media),
             'writes' => $server->managesMedia(),
             'path' => $this->titlePath($server->id, $media->id),
@@ -229,27 +278,5 @@ final class LibraryController extends LibraryPages
     {
         $name = $media->artist === '' ? $media->title : \sprintf('%s – %s', $media->artist, $media->title);
         $this->app->adminLog->add(\sprintf('radio.library.%s', $action), \sprintf('%s · %s', $name, $server->name));
-    }
-
-    private function problem(Server $server): ?string
-    {
-        $problem = LibraryAccess::problem($server);
-
-        return $problem === null ? null : t(\sprintf('radio.server.hint.%s', $problem));
-    }
-
-    /** Notes the failure at the server and tells it. */
-    private function failed(Server $server, TonveilException $e): string
-    {
-        if ($e->unknown) {
-            return t('radio.library.unknown');
-        }
-        new ServerFailures($this->servers)->note($server, $e, time());
-
-        return match (true) {
-            $e->error !== TonveilError::Refused => t(\sprintf('radio.server.hint.%s', $e->error->value)),
-            in_array($e->apiCode, self::CODES, true) => t(\sprintf('radio.library.error.%s', $e->apiCode)),
-            default => t('radio.library.error.refused', ['code' => $e->apiCode]),
-        };
     }
 }

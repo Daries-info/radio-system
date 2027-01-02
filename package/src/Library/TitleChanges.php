@@ -17,7 +17,7 @@ use Daries\Radio\Tonveil\Media;
 final readonly class TitleChanges
 {
     /**
-     * @param array<string, int|string|null> $changes fields of MediaUpdate
+     * @param array<string, int|string|list<string>|null> $changes fields of MediaUpdate
      * @param array<string, string> $errors translation key by field
      */
     private function __construct(public array $changes, public array $errors) {}
@@ -37,11 +37,21 @@ final readonly class TitleChanges
         ];
     }
 
+    /** @return list<string> the categories in a comparable order */
+    public static function sorted(Media $media): array
+    {
+        $ids = $media->categoryIds;
+        sort($ids);
+
+        return $ids;
+    }
+
     /** Tells whether somebody else changed the title since the form was shown. */
     public static function fingerprint(Media $media): string
     {
         return hash('sha256', serialize([
             $media->title, $media->artist, $media->album, $media->genre, $media->year, $media->type, $media->startCutMs, $media->endCutMs,
+            self::sorted($media),
         ]));
     }
 
@@ -49,8 +59,10 @@ final readonly class TitleChanges
      * Only fields which differ from what the form showed are sent.
      *
      * @param array<string, string> $input the fields of values()
+     * @param list<string>|null $categories the checked ones, null if the form did not offer them
+     * @param string $standard the category new music goes into
      */
-    public static function read(Media $media, array $input): self
+    public static function read(Media $media, array $input, ?array $categories = null, string $standard = ''): self
     {
         $shown = self::values($media);
         $changes = $errors = [];
@@ -85,6 +97,13 @@ final readonly class TitleChanges
             $cut = true;
         }
 
+        if ($categories !== null) {
+            sort($categories);
+            if ($categories !== self::sorted($media)) {
+                $changes['category_ids'] = self::followType($media, $changes['type'] ?? null, $categories, $standard);
+            }
+        }
+
         // The same rules as Tonveil, checked only if a cut was changed.
         $length = $media->durationMs;
         if ($cut) {
@@ -97,5 +116,26 @@ final readonly class TitleChanges
         }
 
         return new self($changes, $errors);
+    }
+
+    /**
+     * Tonveil moves a title into or out of the default category with its type, but not if
+     * categories are sent along. Applied here, unless that category was changed by hand.
+     *
+     * @param list<string> $categories
+     * @return list<string>
+     */
+    private static function followType(Media $media, int|string|null $type, array $categories, string $standard): array
+    {
+        if ($type === null || $standard === '' || in_array($standard, $categories, true) !== in_array($standard, $media->categoryIds, true)) {
+            return $categories;
+        }
+        if ($type === 'music') {
+            $categories[] = $standard;
+        } elseif ($media->type === 'music') {
+            $categories = array_values(array_diff($categories, [$standard]));
+        }
+
+        return array_values(array_unique($categories));
     }
 }

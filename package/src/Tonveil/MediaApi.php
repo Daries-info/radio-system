@@ -48,7 +48,7 @@ final readonly class MediaApi
     }
 
     /**
-     * @param array<string, int|string|null> $changes fields of MediaUpdate, at least one
+     * @param array<string, int|string|list<string>|null> $changes fields of MediaUpdate, at least one
      *
      * @throws TonveilException
      */
