@@ -12,6 +12,12 @@
 declare(strict_types=1);
 
 use Daries\Radio\Library\LibraryAccess;
+use Daries\Radio\Library\RotationPlan;
+use Daries\Radio\Tonveil\CategoriesApi;
+use Daries\Radio\Tonveil\Category;
+use Daries\Radio\Tonveil\RotationApi;
+use Daries\Radio\Tonveil\RotationLevel;
+use Daries\Radio\Tonveil\RotationSegment;
 use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\FileBody;
 use Daries\Radio\Tonveil\Media;
@@ -84,6 +90,13 @@ final class DemoLibrary
         ['Eurythmics', 'Sweet Dreams', 'Sweet Dreams', 'Synth Pop', 1983],
     ];
 
+    /** Name of a category, and which of the titles are in it: every n-th, from the m-th on. */
+    private const array CATEGORIES = [
+        'Morgenprogramm' => [3, 0],
+        'Ruhige Stunden' => [4, 1],
+        'Neuvorstellungen' => [9, 2],
+    ];
+
     /** Type and title of what is not music. */
     private const array SPOTS = [
         ['jingle', 'Nightwave Station ID'],
@@ -102,7 +115,8 @@ final class DemoLibrary
         if ($server === null || LibraryAccess::problem($server) !== null || !$server->managesMedia()) {
             return 0;
         }
-        $api = new MediaApi(new Clients($this->app->crypto, new Transport())->for($server));
+        $client = new Clients($this->app->crypto, new Transport())->for($server);
+        $api = new MediaApi($client);
         try {
             $known = $this->known($api);
             $added = 0;
@@ -129,10 +143,43 @@ final class DemoLibrary
                 $added += (int)($this->add($api, $known, \sprintf('%s.wav', $title), 'music', 200 + $number) !== null);
             }
 
+            $this->program($api, new CategoriesApi($client), new RotationApi($client));
+
             return $added;
         } catch (TonveilException $e) {
             throw new RuntimeException(\sprintf('The demo titles cannot be added: %s', $e->getMessage()), previous: $e);
         }
+    }
+
+    /**
+     * Categories with titles in none, one and several of them, and rotation plans. Only once,
+     * so that changes by hand stay.
+     */
+    private function program(MediaApi $api, CategoriesApi $categories, RotationApi $rotation): void
+    {
+        $existing = $categories->all();
+        if (array_intersect(array_column($existing, 'name'), array_keys(self::CATEGORIES)) !== []) {
+            return;
+        }
+        $music = array_values(array_filter($api->page(type: 'music', limit: 200)->items, static fn(Media $media): bool => $media->artist !== ''));
+        $ids = static fn(int $every, int $from = 0): array => array_column(array_filter(
+            $music,
+            static fn(Media $media, int $number): bool => $number % $every === $from,
+            ARRAY_FILTER_USE_BOTH,
+        ), 'id');
+        foreach (self::CATEGORIES as $name => [$every, $from]) {
+            $categories->assign($categories->create($name)->id, $ids($every, $from));
+        }
+        // A few are in no category at all.
+        $default = array_find($existing, static fn(Category $category): bool => $category->default);
+        if ($default !== null) {
+            $categories->assign($default->id, remove: $ids(11, 5));
+        }
+        $today = gmdate('Y-m-d');
+        $rotation->replaceMany($ids(7), $today, [new RotationSegment(14, RotationLevel::High), new RotationSegment(30, RotationLevel::Medium)]);
+        $rotation->replaceMany($ids(7, 3), $today, [new RotationSegment(60, RotationLevel::Medium)]);
+        // Starts next week.
+        $rotation->replaceMany($ids(13, 2), RotationPlan::add($today, 7), [new RotationSegment(21, RotationLevel::High)]);
     }
 
     /** @return array<string, true> file names which the library has, the bin included */

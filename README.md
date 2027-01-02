@@ -20,7 +20,7 @@ The package is in early development.
 - Tonveil servers, managed in the admin panel under Radio system: connection, version, role and rights of the API key
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
-- Library of a Tonveil server in the admin panel: search, edit, remove and restore titles, upload files and replace the file of a title
+- Library of a Tonveil server in the admin panel: search, edit, remove and restore titles, upload files and replace the file of a title, categories, rotation and changes of several titles at once
 - A crew area which shows what the streams are doing and lets the crew skip titles, put a waiting DJ on air and disconnect DJs
 - DJs: members choose their own password for sending live and find the connection data; the station page shows who is on air
 - User interface in English and German
@@ -70,8 +70,11 @@ The streams of a server are managed on its page. What can be done there depends 
 
 The titles of a Tonveil server are managed under "Library" in the admin panel. It needs the right "Manage the library of the radio"; the crew area has nothing to do with it. The API key needs `media:read`, and for changes `media:write` and access to all streams, so a key restricted to streams only shows the titles.
 
-- Search by title, artist, album or file name, filtered by type and state.
-- Change title, artist, album, genre, year, type, start and end point. There is no preview of the audio yet.
+- Search by title, artist, album or file name, filtered by type, state and category.
+- Change title, artist, album, genre, year, type, start and end point and the categories. There is no preview of the audio yet.
+- Categories can be created, renamed and deleted. The default category, into which new music goes, cannot be deleted. Categories cannot be chosen while uploading yet.
+- The rotation says how often the AutoDJ plays a music title. A title gets the level low, medium or high for a period; days without an entry are low. "Today" is the day in UTC.
+- Up to 50 titles of a page can be changed at once: add them to or remove them from a category, set a rotation plan, change type or genre, move them to the bin or restore them.
 - "Move to the bin" keeps the file, deleting for good is only possible from there.
 - Files are uploaded in parts, so the limits of PHP do not matter. Each lies below `storage/radio-system` until it was handed over to Tonveil, one after the other, and is deleted afterwards. The largest size is set in the settings of the radio (1024 MB at first); the limit of Tonveil applies as well.
 - The handover runs after a page request or by cron job. On a web server without PHP-FPM it needs the cron job of the server; without it nothing can be uploaded.
