@@ -124,13 +124,14 @@ final class LibraryController extends LibraryPages
         if ($this->request->input('base') !== TitleChanges::fingerprint($media)) {
             return $this->titlePage($server, $media, $this->form($media, $categories), $categories, t('radio.library.changed'), 409);
         }
-        $form = $this->form($media, $categories)->read($this->request);
+        // A form which came without the categories must not get them: none would be checked.
+        $form = $this->form($media, $this->request->input('has_categories') === '1' ? $categories : null)->read($this->request);
         $input = [];
         $checked = null;
         foreach ($form->fields as $name => $field) {
             if ($name === 'categories') {
                 /** @var list<string> $checked */
-                $checked = $this->request->input('has_categories') === '1' ? $field['value'] : null;
+                $checked = $field['value'];
             } else {
                 $input[$name] = (string)$field['value'];
             }
