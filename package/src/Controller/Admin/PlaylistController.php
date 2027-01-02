@@ -12,10 +12,10 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
-use Daries\Radio\Library\CategoryRuntime;
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\PlaylistChanges;
 use Daries\Radio\Library\PlaylistOrder;
+use Daries\Radio\Library\PlaylistRuntime;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\MediaApi;
@@ -83,6 +83,7 @@ final class PlaylistController extends PlaylistPages
             'problem' => $problem,
             'creates' => $server->createsPlaylists(),
             'path' => $this->path($server->id),
+            'words' => $this->words(),
         ]);
     }
 
@@ -232,21 +233,30 @@ final class PlaylistController extends PlaylistPages
         return $this->redirect($this->path($server->id), t('radio.playlist.done.delete'));
     }
 
-    /** How long the titles of the categories run, for the script of the pages. */
+    /**
+     * How long playlists and the titles of categories run, for the script of the pages.
+     * With "lists", each list of titles too.
+     */
     public function durations(int $id): Response
     {
         $server = $this->reachable($id);
-        if (!$server->readsMedia()) {
-            throw new HttpException(403);
-        }
+        $until = time() + PlaylistRuntime::SECONDS;
+        $lists = [];
+        $groups = null;
         try {
-            $groups = CategoryRuntime::read(new MediaApi($this->client($server)->allowing(self::MAX_PAGE_BYTES)));
+            if ($this->request->query('lists') === '1') {
+                $api = $this->playlistsApi($server);
+                $lists = PlaylistRuntime::lists($api, $api->all());
+            }
+            if ($server->readsMedia()) {
+                $media = new MediaApi($this->client($server)->allowing(self::MAX_PAGE_BYTES));
+                $groups = PlaylistRuntime::categories($media, seconds: max(0, $until - time()));
+            }
         } catch (TonveilException $e) {
             $this->failed($server, $e);
-            $groups = null;
         }
 
-        return Response::json(['groups' => $groups]);
+        return Response::json(['groups' => $groups, 'lists' => $lists]);
     }
 
     private static function amount(string $unit, int|string $number): string
@@ -452,7 +462,7 @@ final class PlaylistController extends PlaylistPages
         }
         $links = $server->readsMedia() && $this->app->user->can(LibraryAccess::MANAGE);
         $changes = $this->changes($server, $detail->playlist);
-        $total = TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries)));
+        $total = TimeCode::total($detail->durationMs());
 
         return [
             'entries' => array_map(static fn(PlaylistEntry $entry): array => [

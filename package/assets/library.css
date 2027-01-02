@@ -52,3 +52,10 @@
 .rs-runtime {
   margin-block-end: 1rem;
 }
+
+/* Narrower windows need the room: there the columns may wrap. */
+@media (min-width: 85em) {
+  .rs-nowrap {
+    white-space: nowrap;
+  }
+}

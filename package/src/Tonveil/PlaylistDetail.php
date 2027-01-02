@@ -35,6 +35,12 @@ final readonly class PlaylistDetail
         );
     }
 
+    /** Of all entries, in milliseconds. */
+    public function durationMs(): int
+    {
+        return array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $this->entries));
+    }
+
     /** @return list<string> ids of the titles, as often as they are in it */
     public function mediaIds(): array
     {

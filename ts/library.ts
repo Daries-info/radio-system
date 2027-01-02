@@ -37,15 +37,22 @@ const lines = [...document.querySelectorAll<HTMLElement>('[data-rs-runtime]')];
 const source = lines[0]?.dataset['rsRuntime'];
 if (source !== undefined) {
   void fetch(source, { headers: { Accept: 'application/json' }, redirect: 'manual' })
-    .then((response) => response.json() as Promise<{ groups: ConstructorParameters<typeof Runtime>[0] | null }>)
-    .catch(() => ({ groups: null }))
-    .then(({ groups }) => {
+    .then((response) => response.json() as Promise<{ groups?: ConstructorParameters<typeof Runtime>[0] | null; lists?: Record<string, number> }>)
+    .catch(() => ({ groups: null, lists: undefined }))
+    .then(({ groups, lists }) => {
       for (const line of lines) {
+        const words = JSON.parse(line.dataset['words'] ?? '') as ConstructorParameters<typeof Runtime>[1];
+        const playlist = line.dataset['playlist'];
+        if (playlist !== undefined) {
+          const milliseconds = lists?.[playlist];
+          line.textContent = milliseconds === undefined ? (line.dataset['failed'] ?? '') : new Runtime([], words).written(milliseconds);
+          continue;
+        }
         if (!Array.isArray(groups)) {
           line.textContent = line.dataset['failed'] ?? '';
           continue;
         }
-        const runtime = new Runtime(groups, JSON.parse(line.dataset['words'] ?? '') as ConstructorParameters<typeof Runtime>[1]);
+        const runtime = new Runtime(groups, words);
         // Without stored categories the line follows the checkboxes of its form.
         const stored = line.dataset['categories'];
         const form = line.closest('form');

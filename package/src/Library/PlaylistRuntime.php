@@ -1,7 +1,7 @@
 <?php
 
 /**
- * How long the playable titles of categories run.
+ * How long lists of titles and the titles of categories run.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -13,14 +13,50 @@ declare(strict_types=1);
 namespace Daries\Radio\Library;
 
 use Daries\Radio\Tonveil\MediaApi;
+use Daries\Radio\Tonveil\Playlist;
+use Daries\Radio\Tonveil\PlaylistKind;
+use Daries\Radio\Tonveil\PlaylistsApi;
 use Daries\Radio\Tonveil\TonveilException;
 
-final class CategoryRuntime
+final class PlaylistRuntime
 {
     private const int PAGE = 500;
 
     /** After that the sum is not worth waiting for. */
-    private const int SECONDS = 20;
+    public const int SECONDS = 20;
+
+    /**
+     * The duration of each list of titles, as its own page counts it. One request for each.
+     *
+     * @param array<string, Playlist> $playlists
+     *
+     * @return array<string, int> milliseconds by playlist, without those which are gone or were not read in time
+     *
+     * @throws TonveilException
+     */
+    public static function lists(PlaylistsApi $api, array $playlists, int $seconds = self::SECONDS): array
+    {
+        $until = hrtime(true) + $seconds * 1_000_000_000;
+        $sums = [];
+        foreach ($playlists as $playlist) {
+            if ($playlist->kind !== PlaylistKind::Tracks) {
+                continue;
+            }
+            if ($playlist->count === 0) {
+                $sums[$playlist->id] = 0;
+            } elseif (hrtime(true) < $until) {
+                try {
+                    $sums[$playlist->id] = $api->find($playlist->id)->durationMs();
+                } catch (TonveilException $e) {
+                    if ($e->unknown || $e->apiCode !== 'not_found') {
+                        throw $e;
+                    }
+                }
+            }
+        }
+
+        return $sums;
+    }
 
     /**
      * The titles which are ready to play, summed up by the categories they are in together. So each one
@@ -30,7 +66,7 @@ final class CategoryRuntime
      *
      * @throws TonveilException
      */
-    public static function read(MediaApi $api, int $page = self::PAGE, int $seconds = self::SECONDS): ?array
+    public static function categories(MediaApi $api, int $page = self::PAGE, int $seconds = self::SECONDS): ?array
     {
         $until = hrtime(true) + $seconds * 1_000_000_000;
         $titles = [];

@@ -33,7 +33,7 @@
             @if($runtime)
                 <div>
                     <dt>{{ t('radio.playlist.runtime') }}</dt>
-                    <dd>@include('daries.radio-system::admin/playlist-runtime', ['stored' => $playlist->categoryIds])</dd>
+                    <dd>@include('daries.radio-system::admin/playlist-runtime', ['stored' => $playlist->categoryIds, 'listed' => null, 'query' => []])</dd>
                 </div>
             @endif
             <div>
@@ -118,7 +118,7 @@
             @endif
             @include('form', ['form' => $form])
             @if(isset($form->fields['categories']))
-                <p class="muted rs-runtime">{{ t('radio.playlist.runtime.selected') }} @include('daries.radio-system::admin/playlist-runtime', ['stored' => null])<br><small>{{ t('radio.playlist.runtime.help') }}</small></p>
+                <p class="muted rs-runtime">{{ t('radio.playlist.runtime.selected') }} @include('daries.radio-system::admin/playlist-runtime', ['stored' => null, 'listed' => null, 'query' => []])<br><small>{{ t('radio.playlist.runtime.help') }}</small></p>
             @endif
             <button class="btn btn-main">{{ t('save') }}</button>
         </form>
