@@ -1,4 +1,8 @@
-/* Radio system: the upload of the library in the admin panel. */
+/* Radio system: the library in the admin panel. */
+
+.rs-check {
+  width: 2.5rem;
+}
 
 .rs-uploads > section {
   margin-top: 1.25rem;

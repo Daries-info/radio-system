@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Library\LibraryAccess;
+use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\UploadRun;
 use Daries\Radio\Tonveil\CategoriesApi;
@@ -143,6 +144,14 @@ abstract class LibraryPages extends Controller
     protected function path(int $server): string
     {
         return \sprintf('%s/%d', self::PATH, $server);
+    }
+
+    /** The list with its search and filters. */
+    protected function listPath(int $server, LibraryFilter $filter, int $page): string
+    {
+        $query = $filter->query($page);
+
+        return $query === [] ? $this->path($server) : \sprintf('%s?%s', $this->path($server), http_build_query($query));
     }
 
     protected function titlePath(int $server, string $media): string

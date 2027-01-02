@@ -18,6 +18,7 @@ use Daries\Radio\Library\UploadState;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
+use Daries\Radio\Library\BulkAction;
 use Daries\Radio\Dj\DjResult;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Station\AddressError;
@@ -119,6 +120,14 @@ final class LanguageTest extends TestCase
         foreach (Media::TYPES as $type) {
             self::assertContains(\sprintf('radio.library.type.%s', $type), $keys);
         }
+        foreach (BulkAction::cases() as $action) {
+            self::assertContains(\sprintf('radio.bulk.action.%s', $action->value), $keys);
+        }
+        foreach (['refused', 'unclear', 'skipped'] as $part) {
+            self::assertContains(\sprintf('radio.bulk.%s', $part), $keys);
+        }
+        self::assertContains('log.radio.library.rotation', $keys);
+        self::assertContains('log.radio.library.bulk', $keys);
         foreach (RotationLevel::cases() as $level) {
             self::assertContains(\sprintf('radio.rotation.level.%s', $level->value), $keys);
         }

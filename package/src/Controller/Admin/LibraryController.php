@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Closure;
+use Daries\Radio\Library\BulkAction;
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\RotationPlan;
@@ -58,6 +59,10 @@ final class LibraryController extends LibraryPages
                 $categories = $this->categoriesApi($server)->all();
                 $page = $this->api($server)->page($filter->search, $filter->type, $filter->state, LibraryFilter::PER_PAGE, $filter->offset(), $filter->category);
                 $total = $page->total;
+                // Also after a change of several titles left fewer pages.
+                if ($filter->page > $filter->pages($total)) {
+                    return $this->redirect($this->listPath($server->id, $filter, $filter->pages($total)));
+                }
                 $items = array_map(static fn(Media $media): array => [
                     'media' => $media,
                     'duration' => $media->durationMs > 0 ? TimeCode::format($media->durationMs, tenths: false) : '–',
@@ -80,6 +85,8 @@ final class LibraryController extends LibraryPages
             'types' => Media::TYPES,
             'states' => Media::STATES,
             'categories' => $categories,
+            'actions' => $server->managesMedia() ? BulkAction::forState($filter->state) : [],
+            'hidden' => $filter->query($filter->page),
         ]);
     }
 

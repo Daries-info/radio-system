@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\BulkController;
 use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
@@ -368,6 +369,8 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
         $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
         $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
+        $register->adminPost('radio/library/{id}/bulk', [BulkController::class, 'confirm'], $manage);
+        $register->adminPost('radio/library/{id}/bulk/run', [BulkController::class, 'run'], $manage);
         $register->adminGet('radio/library/{id}/categories', [CategoryController::class, 'index'], $manage);
         $register->adminPost('radio/library/{id}/categories', [CategoryController::class, 'create'], $manage);
         $register->adminGet('radio/library/{id}/categories/{cid}', [CategoryController::class, 'edit'], $manage);
@@ -397,6 +400,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         }
         $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/');
         $register->js('js/upload.js', admin: true, when: $pages);
+        $register->js('js/library.js', admin: true, when: $pages);
         $register->css('library.css', admin: true, when: $pages);
         $register->job('upload', static function () use ($app): void {
             if (!UploadRun::possible()) {

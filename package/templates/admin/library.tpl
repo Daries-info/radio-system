@@ -52,10 +52,20 @@
             @if($items === [])
                 <p class="empty">{{ t('radio.library.none') }}</p>
             @else
+                @if($actions !== [])
+                    <form method="post" action="{{ url(sprintf('%s/bulk', $path)) }}" data-radio-bulk>
+                    {{ csrf() }}
+                    @foreach($hidden as $key => $value)
+                        <input type="hidden" name="{{ sprintf('filter_%s', $key) }}" value="{{ $value }}">
+                    @endforeach
+                @endif
                 <div class="grid-scroll">
                     <table>
                         <thead>
                             <tr>
+                                @if($actions !== [])
+                                    <th scope="col" class="rs-check"><input type="checkbox" data-select-all hidden aria-label="{{ t('radio.bulk.all') }}"></th>
+                                @endif
                                 <th scope="col">{{ t('radio.library.field.artist') }}</th>
                                 <th scope="col">{{ t('radio.library.field.title') }}</th>
                                 <th scope="col">{{ t('radio.library.field.album') }}</th>
@@ -69,6 +79,9 @@
                         <tbody>
                             @foreach($items as $item)
                                 <tr>
+                                    @if($actions !== [])
+                                        <td class="rs-check" data-label="{{ t('radio.bulk.select') }}"><span class="cell"><input type="checkbox" name="ids[]" value="{{ $item['media']->id }}" aria-label="{{ t('radio.bulk.select_title', ['name' => $item['media']->title]) }}"></span></td>
+                                    @endif
                                     <td data-label="{{ t('radio.library.field.artist') }}"><span class="cell">{{ $item['media']->artist === '' ? '–' : $item['media']->artist }}</span></td>
                                     <td data-label="{{ t('radio.library.field.title') }}"><span class="cell"><a href="{{ url(sprintf('%s/title/%s', $path, $item['media']->id)) }}">{{ $item['media']->title }}</a></span></td>
                                     <td data-label="{{ t('radio.library.field.album') }}"><span class="cell">{{ $item['media']->album === '' ? '–' : $item['media']->album }}</span></td>
@@ -82,6 +95,18 @@
                         </tbody>
                     </table>
                 </div>
+                @if($actions !== [])
+                        <div class="grid-tools">
+                            <select name="action" required aria-label="{{ t('radio.bulk.action') }}">
+                                <option value="">{{ t('radio.bulk.action') }}</option>
+                                @foreach($actions as $action)
+                                    <option value="{{ $action->value }}">{{ t(sprintf('radio.bulk.action.%s', $action->value)) }}</option>
+                                @endforeach
+                            </select>
+                            <button class="btn">{{ t('radio.bulk.next') }}</button>
+                        </div>
+                    </form>
+                @endif
             @endif
             <div class="grid-foot">
                 <span class="muted">{{ t('grid.total', ['n' => $total]) }}</span>
