@@ -13,11 +13,15 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Library\LibraryAccess;
+use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\UploadRun;
 use Daries\Radio\Tonveil\CategoriesApi;
 use Daries\Radio\Tonveil\Client;
 use Daries\Radio\Tonveil\Clients;
+use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
+use Daries\Radio\Tonveil\RotationApi;
+use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\ServerFailures;
 use Daries\Radio\Tonveil\Servers;
@@ -26,6 +30,7 @@ use Daries\Radio\Tonveil\TonveilException;
 use Daries\Radio\Tonveil\Transport;
 use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
+use Forenkern\View\Form;
 
 use function Forenkern\t;
 
@@ -106,6 +111,33 @@ abstract class LibraryPages extends Controller
     private function client(Server $server): Client
     {
         return new Clients($this->app->crypto, new Transport())->for($server);
+    }
+
+    protected function rotationApi(Server $server): RotationApi
+    {
+        return new RotationApi($this->client($server));
+    }
+
+    /** The form which puts a time into the rotation of a title. */
+    protected function rotationForm(): Form
+    {
+        $today = gmdate('Y-m-d');
+        $range = ['required' => true, 'min' => $today, 'max' => RotationPlan::add($today, 3650)];
+        $levels = [];
+        foreach (RotationLevel::cases() as $level) {
+            $levels[$level->value] = t(\sprintf('radio.rotation.level.%s', $level->value));
+        }
+
+        return new Form()
+            ->add('from', 'date', t('radio.rotation.from'), $today, $range)
+            ->add('to', 'date', t('radio.rotation.to'), $today, $range)
+            ->add('level', 'select', t('radio.rotation.level'), RotationLevel::High->value, ['options' => $levels]);
+    }
+
+    protected function logTitle(string $action, Server $server, Media $media): void
+    {
+        $name = $media->artist === '' ? $media->title : \sprintf('%s – %s', $media->artist, $media->title);
+        $this->app->adminLog->add(\sprintf('radio.library.%s', $action), \sprintf('%s · %s', $name, $server->name));
     }
 
     protected function path(int $server): string

@@ -15,6 +15,7 @@ namespace Daries\Radio;
 use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
+use Daries\Radio\Controller\Admin\RotationController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
@@ -374,6 +375,8 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminPost('radio/library/{id}/categories/{cid}/delete', [CategoryController::class, 'delete'], $manage);
         $register->adminGet('radio/library/{id}/title/{mid}', [LibraryController::class, 'title'], $manage);
         $register->adminPost('radio/library/{id}/title/{mid}', [LibraryController::class, 'update'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}/rotation', [RotationController::class, 'add'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}/rotation/delete', [RotationController::class, 'remove'], $manage);
         foreach (['remove', 'restore', 'delete'] as $action) {
             $register->adminPost(\sprintf('radio/library/{id}/title/{mid}/%s', $action), [LibraryController::class, $action], $manage);
         }

@@ -15,6 +15,7 @@ namespace Daries\Radio\Controller\Admin;
 use Closure;
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\LibraryFilter;
+use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
 use Daries\Radio\Library\UploadLimits;
@@ -22,6 +23,7 @@ use Daries\Radio\Library\Uploads;
 use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\MediaApi;
+use Daries\Radio\Tonveil\RotationRange;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\TonveilException;
 use Forenkern\Http\HttpException;
@@ -140,7 +142,7 @@ final class LibraryController extends LibraryPages
             } catch (TonveilException $e) {
                 return $this->redirect($path, $this->failed($server, $e), 'error');
             }
-            $this->log('edit', $server, $media);
+            $this->logTitle('edit', $server, $media);
         }
 
         return $this->redirect($path, t('saved'));
@@ -180,7 +182,7 @@ final class LibraryController extends LibraryPages
         if ($action === 'restore') {
             new Uploads($this->app->db)->restored($server->id, $media->id);
         }
-        $this->log($action, $server, $media);
+        $this->logTitle($action, $server, $media);
 
         return $this->redirect(
             $action === 'restore' ? $this->titlePath($id, $media->id) : $this->path($id),
@@ -247,7 +249,26 @@ final class LibraryController extends LibraryPages
     /** @param array<string, Category>|null $categories */
     private function titlePage(Server $server, Media $media, Form $form, ?array $categories, string $note = '', int $status = 200): Response
     {
+        $rotation = [];
+        $unknownRotation = '';
+        if ($media->type === 'music') {
+            try {
+                $date = static fn(string $day): string => RotationPlan::date($day)->format(t('format.date'));
+                $rotation = array_map(static fn(RotationRange $range): array => [
+                    'from' => $range->from,
+                    'to' => $range->to,
+                    'shown' => \sprintf('%s – %s', $date($range->from), $date($range->to)),
+                    'level' => $range->level->value,
+                ], $this->rotationApi($server)->of($media->id)->ranges);
+            } catch (TonveilException $e) {
+                $unknownRotation = $this->failed($server, $e);
+            }
+        }
+
         return $this->view('daries.radio-system::admin/library-title', [
+            'rotation' => $rotation,
+            'rotationProblem' => $unknownRotation,
+            'rotationForm' => $this->rotationForm(),
             'server' => $server,
             'media' => $media,
             'form' => $form,
@@ -272,11 +293,5 @@ final class LibraryController extends LibraryPages
         }
 
         return $this->redirect($this->path($server->id), $this->failed($server, $e), 'error');
-    }
-
-    private function log(string $action, Server $server, Media $media): void
-    {
-        $name = $media->artist === '' ? $media->title : \sprintf('%s – %s', $media->artist, $media->title);
-        $this->app->adminLog->add(\sprintf('radio.library.%s', $action), \sprintf('%s · %s', $name, $server->name));
     }
 }
