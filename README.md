@@ -21,6 +21,7 @@ The package is in early development.
 - Streams of a Tonveil server in the admin panel: create, change, start, stop, restart and delete them, and make stations of them
 - Title, listeners and history of Tonveil stations from the API, and the history of a stream as CSV file
 - Library of a Tonveil server in the admin panel: search, edit, remove and restore titles, upload files and replace the file of a title, categories, rotation and changes of several titles at once
+- Playlists of a Tonveil server in the admin panel: lists of titles in a fixed or random order and playlists of categories
 - A crew area which shows what the streams are doing and lets the crew skip titles, put a waiting DJ on air and disconnect DJs
 - DJs: members choose their own password for sending live and find the connection data; the station page shows who is on air
 - User interface in English and German
@@ -74,11 +75,23 @@ The titles of a Tonveil server are managed under "Library" in the admin panel. I
 - Change title, artist, album, genre, year, type, start and end point and the categories. There is no preview of the audio yet.
 - Categories can be created, renamed and deleted. The default category, into which new music goes, cannot be deleted. Categories cannot be chosen while uploading yet.
 - The rotation says how often the AutoDJ plays a music title. A title gets the level low, medium or high for a period; days without an entry are low. "Today" is the day in UTC.
-- Up to 50 titles of a page can be changed at once: add them to or remove them from a category, set a rotation plan, change type or genre, move them to the bin or restore them.
+- Up to 50 titles of a page can be changed at once: add them to or remove them from a category, set a rotation plan, change type or genre, add them to a playlist, move them to the bin or restore them.
 - "Move to the bin" keeps the file, deleting for good is only possible from there.
 - Files are uploaded in parts, so the limits of PHP do not matter. Each lies below `storage/radio-system` until it was handed over to Tonveil, one after the other, and is deleted afterwards. The largest size is set in the settings of the radio (1024 MB at first); the limit of Tonveil applies as well.
 - The handover runs after a page request or by cron job. On a web server without PHP-FPM it needs the cron job of the server; without it nothing can be uploaded.
 - Replacing the file keeps the details of a title; start and end point are lost.
+
+### Playlists
+
+Playlists are managed under "Playlists" in the admin panel. They need the right "Manage the program of the radio", which is independent of the library. The API key needs `playlists:read`, and for changes `playlists:write`. A key restricted to streams changes only the playlists of its streams.
+
+- A playlist is either a list of titles or takes all titles of some categories; the latter is always shuffled. The kind cannot be changed later.
+- It applies to all streams or to one of them.
+- Titles are added by searching on the page of the playlist, or by choosing them in the library. They are sorted with the handle and taken out on the page of the playlist; both are saved with one button. A title may be in a list more than once. Sorting and removing need JavaScript.
+- A list can have up to 2000 titles.
+- Titles in the bin are not played. Saving a new order takes them out of the list.
+- The playlist "Default" of Tonveil plays all titles of the default category while nothing else is planned. It is only shown.
+- Own playlists are not played yet: schedules will be added later.
 
 ### Crew area
 
@@ -127,7 +140,7 @@ php8.4 bin/demo-data.php /path/to/test/site   # add missing demo stations, serve
 node bin/test-stream.ts cert key address port [status port] # test tone and status pages
 ```
 
-Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well, its certificate confirmed, the stream named in `streamID` taken over as a station and its library filled with short generated recordings.
+Installing and updating adds the demo data by itself. Deleted demo stations come back, existing ones stay as they are. Demo stations with a history get three days of made-up titles, unless they have an older history already. Their stream addresses are made up (`*.example.org`) and play nothing. With `RADIO_TEST_STREAM=https://host:port` set, a station for the test tone is added as well; the certificate has to be valid for the host name. With `RADIO_TEST_STATUS=http://127.0.0.1:port` in addition, stations for the status pages of the test stream follow. Made-up Tonveil servers in all states are added too; with `RADIO_TEST_TONVEIL` set to a JSON file with `url` and `keys.manager` of a local test Tonveil, that one is connected as well, its certificate confirmed, the stream named in `streamID` taken over as a station and its library filled with short generated recordings and a few playlists.
 
 The pull request workflow builds the package and checks the syntax only: downloading Forenkern needs an account, so PHPStan, PHPUnit and the package checker of Forenkern run locally.
 
