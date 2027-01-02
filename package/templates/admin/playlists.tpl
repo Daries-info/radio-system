@@ -31,7 +31,6 @@
                                 <th scope="col">{{ t('radio.playlist.name') }}</th>
                                 <th scope="col">{{ t('radio.playlist.kind') }}</th>
                                 <th scope="col">{{ t('radio.playlist.content') }}</th>
-                                <th scope="col">{{ t('radio.playlist.runtime') }}</th>
                                 <th scope="col">{{ t('radio.playlist.order') }}</th>
                                 <th scope="col">{{ t('radio.playlist.stream') }}</th>
                             </tr>
@@ -50,15 +49,8 @@
                                     </span></td>
                                     <td data-label="{{ t('radio.playlist.kind') }}"><span class="cell">{{ t(sprintf('radio.playlist.kind.%s', $row['playlist']->kind->value)) }}</span></td>
                                     <td data-label="{{ t('radio.playlist.content') }}"><span class="cell">{{ $row['content'] }}</span></td>
-                                    <td data-label="{{ t('radio.playlist.runtime') }}"><span class="cell rs-nowrap">
-                                        @if($row['playlist']->kind->value === 'tracks')
-                                            @include('daries.radio-system::admin/playlist-runtime', ['list' => $path, 'stored' => null, 'listed' => $row['playlist']->id, 'query' => ['lists' => 1]])
-                                        @else
-                                            @include('daries.radio-system::admin/playlist-runtime', ['list' => $path, 'stored' => $row['playlist']->categoryIds, 'listed' => null, 'query' => ['lists' => 1]])
-                                        @endif
-                                    </span></td>
-                                    <td data-label="{{ t('radio.playlist.order') }}"><span class="cell rs-nowrap">{{ t($row['playlist']->shuffle ? 'radio.playlist.order.shuffled' : 'radio.playlist.order.fixed') }}</span></td>
-                                    <td data-label="{{ t('radio.playlist.stream') }}"><span class="cell rs-nowrap">{{ $row['owner'] }}</span></td>
+                                    <td data-label="{{ t('radio.playlist.order') }}"><span class="cell">{{ t($row['playlist']->shuffle ? 'radio.playlist.order.shuffled' : 'radio.playlist.order.fixed') }}</span></td>
+                                    <td data-label="{{ t('radio.playlist.stream') }}"><span class="cell">{{ $row['owner'] }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

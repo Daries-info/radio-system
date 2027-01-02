@@ -397,10 +397,9 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminMenu('radio', 'radio/playlists', 'radio.playlists', 'list-ordered', $manage);
         $register->adminGet('radio/playlists', [PlaylistController::class, 'index'], $manage);
         $register->adminGet('radio/playlists/{id}', [PlaylistController::class, 'show'], $manage);
-        // "new" and "durations" before {pid}, which would match them too.
+        // Before {pid}, which would match "new" too.
         $register->adminGet('radio/playlists/{id}/new', [PlaylistController::class, 'create'], $manage);
         $register->adminPost('radio/playlists/{id}/new', [PlaylistController::class, 'store'], $manage);
-        $register->adminGet('radio/playlists/{id}/durations', [PlaylistController::class, 'durations'], $manage);
         $register->adminGet('radio/playlists/{id}/{pid}', [PlaylistController::class, 'edit'], $manage);
         $register->adminPost('radio/playlists/{id}/{pid}', [PlaylistController::class, 'update'], $manage);
         $register->adminPost('radio/playlists/{id}/{pid}/delete', [PlaylistController::class, 'delete'], $manage);

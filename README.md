@@ -90,7 +90,6 @@ Playlists are managed under "Playlists" in the admin panel. They need the right 
 - Titles are added by searching on the page of the playlist, or by choosing them in the library. They are sorted with the handle and taken out on the page of the playlist; both are saved with one button. A title may be in a list more than once. Sorting and removing need JavaScript.
 - A list can have up to 2000 titles.
 - Titles in the bin are not played. Saving a new order takes them out of the list.
-- The running time is shown for both kinds, in the overview and on the page of a playlist, up to months of 30 days. For categories it counts the titles which are ready to play, each one once, and follows the chosen categories while a playlist is created or changed.
 - The playlist "Default" of Tonveil plays all titles of the default category while nothing else is planned. It is only shown.
 - Own playlists are not played yet: schedules will be added later.
 

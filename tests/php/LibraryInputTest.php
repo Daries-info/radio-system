@@ -69,7 +69,6 @@ final class LibraryInputTest extends TestCase
 
     public function testASumIsNamedInUnits(): void
     {
-        // The same samples as in the test of the script.
         self::assertSame([
             ['s' => 0], ['m' => 1, 's' => 22], ['m' => 59, 's' => 59], ['h' => 1], ['d' => 1], ['d' => 1, 'h' => 2],
             ['w' => 1], ['w' => 1, 'd' => 2], ['w' => 4, 'd' => 1], ['mo' => 1], ['mo' => 2, 'w' => 1],

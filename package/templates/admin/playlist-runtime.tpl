@@ -1,1 +1,0 @@
-<span data-rs-runtime="{{ url(sprintf('%s/durations', $list), $query) }}" data-words="{{ $words }}" data-failed="{{ t('radio.playlist.runtime.failed') }}" @if($stored !== null) data-categories="{{ implode(',', $stored) }}" @endif @if($listed !== null) data-playlist="{{ $listed }}" @endif>{{ t('radio.playlist.runtime.loading') }}</span>

@@ -30,12 +30,6 @@
                 <dt>{{ t('radio.playlist.content') }}</dt>
                 <dd>{{ $content }}</dd>
             </div>
-            @if($runtime)
-                <div>
-                    <dt>{{ t('radio.playlist.runtime') }}</dt>
-                    <dd>@include('daries.radio-system::admin/playlist-runtime', ['stored' => $playlist->categoryIds, 'listed' => null, 'query' => []])</dd>
-                </div>
-            @endif
             <div>
                 <dt>{{ t('radio.playlist.order') }}</dt>
                 <dd>{{ t($playlist->shuffle ? 'radio.playlist.order.shuffled' : 'radio.playlist.order.fixed') }}</dd>
@@ -117,9 +111,6 @@
                 <input type="hidden" name="has_categories" value="1">
             @endif
             @include('form', ['form' => $form])
-            @if(isset($form->fields['categories']))
-                <p class="muted rs-runtime">{{ t('radio.playlist.runtime.selected') }} @include('daries.radio-system::admin/playlist-runtime', ['stored' => null, 'listed' => null, 'query' => []])<br><small>{{ t('radio.playlist.runtime.help') }}</small></p>
-            @endif
             <button class="btn btn-main">{{ t('save') }}</button>
         </form>
         <section class="panel narrow danger-zone">
