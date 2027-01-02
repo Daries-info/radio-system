@@ -35,6 +35,7 @@ final class Transport
      * @param int $writeSeconds longer for changes: stopping a stream can take a while
      * @param int $stallSeconds an upload which does not move for this long is given up
      * @param int $answerSeconds wait after a file was sent: Tonveil may analyse it before it answers
+     * @param int $maxBytes the longest answer which is read
      */
     public function __construct(
         private readonly ?string $caFile = null,
@@ -43,9 +44,16 @@ final class Transport
         private readonly int $writeSeconds = 15,
         private readonly int $stallSeconds = 60,
         private readonly int $answerSeconds = 1500,
+        private readonly int $maxBytes = self::MAX_BYTES,
     ) {
         // Not curl_setopt(...): it cannot be referenced without the extension.
         $this->setOption = $setOption ?? static fn(CurlHandle $handle, int $option, mixed $value): bool => curl_setopt($handle, $option, $value);
+    }
+
+    /** The same transport which reads longer answers. */
+    public function allowing(int $bytes): self
+    {
+        return new self($this->caFile, $this->seconds, $this->setOption, $this->writeSeconds, $this->stallSeconds, $this->answerSeconds, $bytes);
     }
 
     public static function available(): bool
@@ -123,6 +131,7 @@ final class Transport
         $handle = curl_init();
         $answer = '';
         $retryAfter = null;
+        $max = $this->maxBytes;
         $options = [
             CURLOPT_URL => $url,
             CURLOPT_PROTOCOLS_STR => 'https',
@@ -144,8 +153,8 @@ final class Transport
 
                 return strlen($line);
             },
-            CURLOPT_WRITEFUNCTION => static function (CurlHandle $handle, string $data) use (&$answer): int {
-                if (strlen($answer) + strlen($data) > self::MAX_BYTES) {
+            CURLOPT_WRITEFUNCTION => static function (CurlHandle $handle, string $data) use (&$answer, $max): int {
+                if (strlen($answer) + strlen($data) > $max) {
                     return 0;
                 }
                 $answer .= $data;

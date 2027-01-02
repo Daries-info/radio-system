@@ -1,4 +1,4 @@
-/* Radio system: the library in the admin panel. */
+/* Radio system: library and playlists in the admin panel. */
 
 .rs-check {
   width: 2.5rem;
@@ -35,4 +35,16 @@
 
 [data-upload-queue]:empty {
   margin: 0;
+}
+
+.rs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+}
+
+.rs-remove {
+  margin-left: auto;
 }

@@ -12,6 +12,7 @@ parameters:
         - bin/DemoServers.php
         - bin/DemoDjs.php
         - bin/DemoLibrary.php
+        - bin/DemoPlaylists.php
         - bin/TestTonveil.php
     scanDirectories:
         - .cache/forenkern/upload/core/src

@@ -119,7 +119,7 @@ final class DemoServers
         $now = time();
         $connected = [
             'trust' => 'public', 'version' => '0.9.5', 'role' => 'manager', 'all_streams' => 1,
-            'permissions' => 'streams:read,streams:write,streams:control,djs:read,djs:write,media:read,media:write',
+            'permissions' => 'streams:read,streams:write,streams:control,djs:read,djs:write,media:read,media:write,playlists:read,playlists:write',
             'checked_at' => $now - 240, 'ok_at' => $now - 240,
         ];
 
@@ -129,7 +129,7 @@ final class DemoServers
             ['name' => 'Campus Stage', 'host' => 'campus.example.invalid', 'port' => 9443, 'trust' => 'pinned',
                 'certificate' => $this->certificate('campus.example.invalid'), 'role' => 'operator', 'all_streams' => 0,
                 'stream_ids' => 'f30ec67b-9ac4-493e-af59-a88d2f3b4e51,4724fdba-d23c-4cee-be7f-e88a5e89ad85',
-                'permissions' => 'streams:read,streams:control,djs:read,media:read', 'env_key' => 1] + $connected,
+                'permissions' => 'streams:read,streams:control,djs:read,media:read,playlists:read', 'env_key' => 1] + $connected,
             ['name' => 'City Radio Cellar', 'host' => 'cellar.example.invalid', 'port' => 9443,
                 'pending_certificate' => $this->certificate('Tonveil (self-signed)'), 'checked_at' => $now - 90],
             ['name' => 'Night Shift', 'host' => 'nightshift.example.invalid', 'port' => 9543, 'trust' => 'pinned',

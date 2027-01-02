@@ -92,7 +92,7 @@ export class FakeMedia {
       Object.assign(title, changes, { updated_at: new Date().toISOString() });
     }
     this.write(state);
-    return { status: 200, body: this.shown(state, title) };
+    return { status: 200, body: FakeMedia.shown(state, title) };
   }
 
   private list(state: State, url: URL): Reply {
@@ -108,7 +108,7 @@ export class FakeMedia {
       )
       .sort((a, b) => a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
     const offset = Number(url.searchParams.get('offset') ?? 0);
-    const items = found.slice(offset, offset + Number(url.searchParams.get('limit') ?? 100)).map((title) => this.shown(state, title));
+    const items = found.slice(offset, offset + Number(url.searchParams.get('limit') ?? 100)).map((title) => FakeMedia.shown(state, title));
     return { status: 200, body: { items, total: found.length } };
   }
 
@@ -158,7 +158,7 @@ export class FakeMedia {
     }
     titles[id] = entry;
     this.write(state);
-    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 201, body: this.shown(state, entry) };
+    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 201, body: FakeMedia.shown(state, entry) };
   }
 
   private replace(state: State, title: Title, url: URL, content: Buffer): Reply {
@@ -185,7 +185,7 @@ export class FakeMedia {
       end_cut_ms: null,
     });
     this.write(state);
-    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 200, body: this.shown(state, title) };
+    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 200, body: FakeMedia.shown(state, title) };
   }
 
   /** What is refused before anything is stored. */
@@ -206,7 +206,8 @@ export class FakeMedia {
     return content.length > (state.maxUploadMb ?? 1024) * 1024 * 1024 ? this.error(413, 'too_large') : null;
   }
 
-  private shown(state: State, title: Title): Record<string, unknown> {
+  /** A title as the API answers it. */
+  static shown(state: State, title: Title): Record<string, unknown> {
     const { hash, ...shown } = title;
     return { ...shown, rotation_level: FakeRotation.level(state, title.id) };
   }

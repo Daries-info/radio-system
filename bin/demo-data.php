@@ -30,6 +30,7 @@ require __DIR__ . '/TestTonveil.php';
 require __DIR__ . '/DemoServers.php';
 require __DIR__ . '/DemoDjs.php';
 require __DIR__ . '/DemoLibrary.php';
+require __DIR__ . '/DemoPlaylists.php';
 
 /** Stations in all the states and variants the pages have to cope with. */
 final class DemoData
@@ -102,7 +103,9 @@ final class DemoData
 
         $titles = new DemoLibrary($this->app)->run();
 
-        return \sprintf('Added %d demo stations, the history of %d, %d servers, %d DJs and %d titles.', $added, $filled, $servers, $djs, $titles);
+        $playlists = new DemoPlaylists($this->app)->run();
+
+        return \sprintf('Added %d demo stations, the history of %d, %d servers, %d DJs, %d titles and %d playlists.', $added, $filled, $servers, $djs, $titles, $playlists);
     }
 
     /** Three days of titles, more than some stations show. False if there is an older history. */

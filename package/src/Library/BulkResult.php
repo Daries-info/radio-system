@@ -1,7 +1,7 @@
 <?php
 
 /**
- * How a change of several titles, one after the other, went.
+ * How a change of several things, one after the other, went.
  *
  * @author Marco Daries
  * @copyright 2018-2026 Daries.info
@@ -12,13 +12,13 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Library;
 
-use Daries\Radio\Tonveil\Media;
 use Daries\Radio\Tonveil\TonveilException;
 
+/** @template T */
 final readonly class BulkResult
 {
     /**
-     * @param list<Media> $done
+     * @param list<T> $done
      * @param int $refused by the server, the others went on
      * @param int $unclear sent, but not answered
      * @param int $skipped not carried out, as the run stopped

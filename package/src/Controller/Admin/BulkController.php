@@ -16,15 +16,21 @@ use Daries\Radio\Library\BulkAction;
 use Daries\Radio\Library\BulkResult;
 use Daries\Radio\Library\BulkRun;
 use Daries\Radio\Library\LibraryFilter;
+use Daries\Radio\Library\PlaylistAddition;
 use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\Uploads;
+use Daries\Radio\Program\ProgramAccess;
 use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\Media;
+use Daries\Radio\Tonveil\Playlist;
+use Daries\Radio\Tonveil\PlaylistKind;
+use Daries\Radio\Tonveil\PlaylistsApi;
 use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\RotationSegment;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\Stream;
 use Daries\Radio\Tonveil\TonveilException;
+use Forenkern\Http\HttpException;
 use Forenkern\Http\Response;
 use Forenkern\View\Form;
 
@@ -55,6 +61,10 @@ final class BulkController extends LibraryPages
         if ($action === null || !in_array($action, BulkAction::forState($filter->state), true) || $ids === [] || count($ids) > LibraryFilter::PER_PAGE) {
             return $this->redirect($back, t('radio.bulk.error.none'), 'error');
         }
+        // The route asks for the right of the library only.
+        if ($action === BulkAction::AddPlaylist && (!$this->app->user->can(ProgramAccess::MANAGE) || !$server->writesPlaylist(null))) {
+            throw new HttpException(403);
+        }
         try {
             $page = $this->api($server)->page($filter->search, $filter->type, $filter->state, LibraryFilter::PER_PAGE, $filter->offset(), $filter->category);
             $categories = in_array($action, [BulkAction::AddCategory, BulkAction::RemoveCategory], true) ? $this->categoriesApi($server)->all() : [];
@@ -73,7 +83,18 @@ final class BulkController extends LibraryPages
         if ($titles === []) {
             return $this->redirect($back, t($other > 0 ? 'radio.bulk.error.no_music' : 'radio.bulk.error.gone'), 'error');
         }
-        $form = $this->form($action, $categories);
+        $playlists = [];
+        if ($action === BulkAction::AddPlaylist) {
+            try {
+                $playlists = array_filter($this->playlistsApi($server)->all(), static fn(Playlist $playlist): bool => $playlist->kind === PlaylistKind::Tracks);
+            } catch (TonveilException $e) {
+                return $this->redirect($back, $this->failed($server, $e, 'radio.playlist.error'), 'error');
+            }
+            if ($playlists === []) {
+                return $this->redirect($back, t('radio.bulk.error.no_playlist'), 'error');
+            }
+        }
+        $form = $this->form($action, $categories, $playlists);
         if (!$run) {
             return $this->confirmPage($server, $filter, $action, $titles, $form, $missing, $other);
         }
@@ -83,7 +104,37 @@ final class BulkController extends LibraryPages
             return $this->confirmPage($server, $filter, $action, $titles, $form, $missing, $other, 422);
         }
 
-        return $this->apply($server, $action, $titles, $form, $segments, $back);
+        return $action === BulkAction::AddPlaylist
+            ? $this->toPlaylist($server, $titles, (string)$form->get('target'), $back)
+            : $this->apply($server, $action, $titles, $form, $segments, $back);
+    }
+
+    /** @param non-empty-list<Media> $titles */
+    private function toPlaylist(Server $server, array $titles, string $target, string $back): Response
+    {
+        $contained = 0;
+        try {
+            $api = $this->playlistsApi($server);
+            $addition = PlaylistAddition::of($api->find($target), array_column($titles, 'id'));
+            $contained = $addition->contained;
+            if ($addition->tooMany) {
+                return $this->redirect($back, t('radio.playlist.error.full', ['n' => PlaylistsApi::MAX_ITEMS]), 'error');
+            }
+            if ($addition->media !== []) {
+                $api->add($target, $addition->media);
+                $this->logBulk($server, BulkAction::AddPlaylist, count($addition->media));
+            }
+        } catch (TonveilException $e) {
+            return $this->redirect($back, $this->failed($server, $e, 'radio.playlist.error'), 'error');
+        }
+        $message = t('radio.bulk.done', ['n' => count($addition->media)]);
+
+        return $this->redirect($back, $contained === 0 ? $message : \sprintf('%s %s', $message, t('radio.bulk.contained', ['n' => $contained])));
+    }
+
+    private function logBulk(Server $server, BulkAction $action, int $number): void
+    {
+        $this->app->adminLog->add('radio.library.bulk', \sprintf('%s · %d · %s', t(\sprintf('radio.bulk.action.%s', $action->value)), $number, $server->name));
     }
 
     /**
@@ -110,6 +161,8 @@ final class BulkController extends LibraryPages
                 BulkAction::Genre => $each(fn(Media $media) => $api->update($media->id, ['genre' => $value('value')])),
                 BulkAction::Remove => $each(fn(Media $media) => $api->remove($media->id)),
                 BulkAction::Restore => $each(fn(Media $media) => $api->restore($media->id)),
+                // Handled by toPlaylist().
+                BulkAction::AddPlaylist => throw new HttpException(400),
             };
         } catch (TonveilException $e) {
             return $this->redirect($back, $this->failed($server, $e), 'error');
@@ -121,40 +174,26 @@ final class BulkController extends LibraryPages
             }
         }
         if ($result->done !== [] || $result->unclear > 0) {
-            $this->app->adminLog->add('radio.library.bulk', \sprintf(
-                '%s · %d · %s',
-                t(\sprintf('radio.bulk.action.%s', $action->value)),
-                count($result->done) + $result->unclear,
-                $server->name,
-            ));
+            $this->logBulk($server, $action, count($result->done) + $result->unclear);
         }
 
-        return $this->redirect($back, $this->message($server, $result), $result->refused + $result->unclear + $result->skipped === 0 ? 'ok' : 'error');
+        return $this->redirect($back, $this->report($server, $result), $result->refused + $result->unclear + $result->skipped === 0 ? 'ok' : 'error');
     }
 
-    private function message(Server $server, BulkResult $result): string
-    {
-        $parts = [t('radio.bulk.done', ['n' => count($result->done)])];
-        foreach (['refused' => $result->refused, 'unclear' => $result->unclear, 'skipped' => $result->skipped] as $key => $number) {
-            if ($number > 0) {
-                $parts[] = t(\sprintf('radio.bulk.%s', $key), ['n' => $number]);
-            }
-        }
-        if ($result->failure !== null) {
-            $parts[] = $this->failed($server, $result->failure);
-        }
-
-        return implode(' ', $parts);
-    }
-
-    /** @param array<string, Category> $categories */
-    private function form(BulkAction $action, array $categories): Form
+    /**
+     * @param array<string, Category> $categories
+     * @param array<string, Playlist> $playlists
+     */
+    private function form(BulkAction $action, array $categories, array $playlists): Form
     {
         $form = new Form();
         $choose = ['' => t('radio.bulk.choose')];
         if ($action === BulkAction::AddCategory || $action === BulkAction::RemoveCategory) {
             $options = $choose + array_map(static fn(Category $category): string => $category->name, $categories);
             $form->add('target', 'select', t('radio.library.categories'), '', ['options' => $options, 'required' => true]);
+        } elseif ($action === BulkAction::AddPlaylist) {
+            $options = $choose + array_map(static fn(Playlist $playlist): string => $playlist->name, $playlists);
+            $form->add('target', 'select', t('radio.bulk.playlist'), '', ['options' => $options, 'required' => true]);
         } elseif ($action === BulkAction::Type) {
             $types = $choose;
             foreach (Media::TYPES as $type) {

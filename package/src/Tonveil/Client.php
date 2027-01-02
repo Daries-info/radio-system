@@ -27,6 +27,12 @@ final class Client
         private readonly ?string $key = null,
     ) {}
 
+    /** The same client which reads longer answers. */
+    public function allowing(int $bytes): self
+    {
+        return new self($this->transport->allowing($bytes), $this->address, $this->pin, $this->key);
+    }
+
     /**
      * @param bool $authenticate false for the few operations which need no key
      * @return array<mixed>

@@ -12,6 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Category } from './fake-categories.ts';
 import type { Account } from './fake-djs.ts';
 import type { Title } from './fake-media.ts';
+import type { StoredPlaylist } from './fake-playlists.ts';
 import type { Range } from './fake-rotation.ts';
 
 export interface Entry {
@@ -30,6 +31,9 @@ export interface State {
   media?: Record<string, Title>;
   categories?: Record<string, Category>;
   rotation?: Record<string, Range[]>;
+  playlists?: Record<string, StoredPlaylist>;
+  /** By playlist: streams which play it in a schedule or an insert. */
+  playlistUsers?: Record<string, string[]>;
   /** By title: internal or garbled (an answer which is none) for changes of it. */
   failTitles?: Record<string, string>;
   maxUploadMb?: number;

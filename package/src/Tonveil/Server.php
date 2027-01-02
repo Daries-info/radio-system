@@ -153,6 +153,25 @@ final readonly class Server
         return $this->allStreams && $this->readsMedia() && $this->has('media:write');
     }
 
+    public function readsPlaylists(): bool
+    {
+        return $this->has('playlists:read');
+    }
+
+    /**
+     * Whether the key may change a playlist of the stream, null for one of all streams.
+     */
+    public function writesPlaylist(?string $streamId): bool
+    {
+        return $this->has('playlists:write') && ($this->allStreams || $streamId !== null && in_array($streamId, $this->streamIds, true));
+    }
+
+    /** Whether the key may create playlists, a restricted one only for its streams. */
+    public function createsPlaylists(): bool
+    {
+        return $this->has('playlists:write') && ($this->allStreams || $this->streamIds !== []);
+    }
+
     /** Whether someone has to look at it. A short outage is no reason yet. */
     public function needsAttention(): bool
     {

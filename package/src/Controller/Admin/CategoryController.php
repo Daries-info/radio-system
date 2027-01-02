@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Daries\Radio\Controller\Admin;
 
 use Daries\Radio\Tonveil\Category;
+use Daries\Radio\Tonveil\Playlist;
 use Daries\Radio\Tonveil\Server;
 use Daries\Radio\Tonveil\TonveilException;
 use Forenkern\Http\HttpException;
@@ -162,7 +163,36 @@ final class CategoryController extends LibraryPages
             'form' => $form,
             'list' => $this->categoriesPath($server->id),
             'path' => \sprintf('%s/%s', $this->categoriesPath($server->id), $category->id),
+            'warning' => $category->default ? '' : $this->playlistWarning($server, $category),
         ], $status);
+    }
+
+    /** Which playlists lose the category, and which of them are empty then. "" if unknown or none. */
+    private function playlistWarning(Server $server, Category $category): string
+    {
+        if (!$server->readsPlaylists()) {
+            return '';
+        }
+        try {
+            $playlists = $this->playlistsApi($server)->all();
+            $categories = $this->categoriesApi($server)->all();
+        } catch (TonveilException $e) {
+            $this->failed($server, $e);
+
+            return '';
+        }
+        $using = array_filter($playlists, static fn(Playlist $playlist): bool => in_array($category->id, $playlist->categoryIds, true));
+        if ($using === []) {
+            return '';
+        }
+        $emptied = array_filter($using, static fn(Playlist $playlist): bool => !array_any(
+            $categories,
+            static fn(Category $other): bool => $other->id !== $category->id && $other->count > 0 && in_array($other->id, $playlist->categoryIds, true),
+        ));
+        $names = static fn(array $list): string => implode(', ', array_map(static fn(Playlist $playlist): string => $playlist->name, $list));
+        $warning = t('radio.category.delete_playlists', ['names' => $names($using)]);
+
+        return $emptied === [] ? $warning : \sprintf('%s %s', $warning, t('radio.category.delete_empty', ['names' => $names($emptied)]));
     }
 
     private function categoriesPath(int $server): string

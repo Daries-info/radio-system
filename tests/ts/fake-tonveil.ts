@@ -19,6 +19,7 @@ import type { AddressInfo } from 'node:net';
 import { FakeCategories } from './fake-categories.ts';
 import { FakeDjs } from './fake-djs.ts';
 import { FakeMedia } from './fake-media.ts';
+import { FakePlaylists } from './fake-playlists.ts';
 import { FakeRotation } from './fake-rotation.ts';
 import { FakeStreams } from './fake-streams.ts';
 
@@ -30,6 +31,7 @@ export class FakeTonveil {
   private readonly media: FakeMedia;
   private readonly categories: FakeCategories;
   private readonly rotation: FakeRotation;
+  private readonly playlists: FakePlaylists;
 
   constructor(log: string, health = 'ok', state = `${log}.state`) {
     this.log = log;
@@ -39,6 +41,7 @@ export class FakeTonveil {
     this.media = new FakeMedia(state);
     this.categories = new FakeCategories(state);
     this.rotation = new FakeRotation(state);
+    this.playlists = new FakePlaylists(state);
   }
 
   handle(request: IncomingMessage, response: ServerResponse): void {
@@ -64,15 +67,17 @@ export class FakeTonveil {
       this.answer(response, key, this.identity(key));
       return;
     }
-    if (/^\/api\/v1\/(streams|djs|media|categories|settings)/.test(path)) {
+    if (/^\/api\/v1\/(streams|djs|media|categories|playlists|settings)/.test(path)) {
+      const playlists = path.startsWith('/api/v1/playlists');
       // Keys which stand for an error answer these with it too.
-      if (key !== 'ok') {
+      if (key !== 'ok' && !(playlists && key === 'restricted')) {
         this.answer(response, key, {});
         return;
       }
       const url = new URL(path, 'https://localhost');
       // Rotation first: "rotation" is no title id.
       const reply =
+        this.playlists.reply(method, url, data, key === 'restricted' ? (this.identity(key)['stream_ids'] as string[]) : null) ??
         this.rotation.reply(method, url, data) ??
         this.categories.reply(method, url, data) ??
         this.media.reply(method, url, content) ??
@@ -94,7 +99,7 @@ export class FakeTonveil {
       id: '5f7954e2-8f45-4172-8948-f113c3662cf6',
       name: 'website',
       role: 'manager',
-      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:read', 'djs:write', 'media:read', 'media:write', 'settings:read'],
+      permissions: ['streams:read', 'streams:write', 'streams:control', 'djs:read', 'djs:write', 'media:read', 'media:write', 'playlists:read', 'playlists:write', 'settings:read'],
       all_streams: true,
       stream_ids: [],
       server_version: '0.9.5',

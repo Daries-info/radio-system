@@ -25,11 +25,16 @@ final class LibraryAccess
     /** Why the titles of the server cannot be asked for now, null if they can. */
     public static function problem(Server $server): ?string
     {
+        return self::connectionProblem($server) ?? ($server->readsMedia() ? null : TonveilError::Forbidden->value);
+    }
+
+    /** Why the server cannot be asked for anything now, whatever its key may. */
+    public static function connectionProblem(Server $server): ?string
+    {
         return match (true) {
             !Transport::available() => TonveilError::Unsupported->value,
             !$server->mayBeAsked(time()) => $server->state(),
             !ServerCheck::supports($server->version) => TonveilError::Version->value,
-            !$server->readsMedia() => TonveilError::Forbidden->value,
             default => null,
         };
     }
