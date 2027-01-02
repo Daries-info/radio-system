@@ -16,48 +16,25 @@ use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\LibraryFilter;
 use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\UploadRun;
-use Daries\Radio\Tonveil\CategoriesApi;
-use Daries\Radio\Tonveil\Client;
-use Daries\Radio\Tonveil\Clients;
 use Daries\Radio\Tonveil\Media;
-use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\RotationApi;
 use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\Server;
-use Daries\Radio\Tonveil\ServerFailures;
-use Daries\Radio\Tonveil\Servers;
-use Daries\Radio\Tonveil\TonveilError;
-use Daries\Radio\Tonveil\TonveilException;
-use Daries\Radio\Tonveil\Transport;
-use Forenkern\Controller\Controller;
 use Forenkern\Http\HttpException;
 use Forenkern\View\Form;
 
 use function Forenkern\t;
 
-abstract class LibraryPages extends Controller
+abstract class LibraryPages extends ServerPages
 {
     protected const string PATH = 'admin/radio/library';
-
-    /** Refusals of Tonveil with a text of their own. */
-    private const array CODES = ['not_found', 'conflict', 'validation_failed', 'location_unavailable'];
-
-    protected Servers $servers { get => new Servers($this->app->db); }
 
     /** Whether uploads get handed over on this website. */
     protected bool $available { get => UploadRun::available((string)$this->app->settings->get('system.cron')); }
 
-    /** @return list<Server> those whose key may see titles */
-    protected function readable(): array
+    protected function mayRead(Server $server): bool
     {
-        return array_values(array_filter($this->servers->all(), static fn(Server $server): bool => $server->readsMedia()));
-    }
-
-    protected function server(int $id): Server
-    {
-        $server = $this->found($this->servers->find($id));
-
-        return $server->readsMedia() ? $server : throw new HttpException(404);
+        return $server->readsMedia();
     }
 
     /** A server whose key may change titles, whether it can be reached now or not. */
@@ -74,44 +51,6 @@ abstract class LibraryPages extends Controller
         $server = $this->managed($id);
 
         return LibraryAccess::problem($server) === null ? $server : throw new HttpException(403);
-    }
-
-    /** Why the server cannot be asked now, as a text. */
-    protected function problem(Server $server): ?string
-    {
-        $problem = LibraryAccess::problem($server);
-
-        return $problem === null ? null : t(\sprintf('radio.server.hint.%s', $problem));
-    }
-
-    /** Notes the failure at the server and tells it. */
-    protected function failed(Server $server, TonveilException $e): string
-    {
-        if ($e->unknown) {
-            return t('radio.library.unknown');
-        }
-        new ServerFailures($this->servers)->note($server, $e, time());
-
-        return match (true) {
-            $e->error !== TonveilError::Refused => t(\sprintf('radio.server.hint.%s', $e->error->value)),
-            in_array($e->apiCode, self::CODES, true) => t(\sprintf('radio.library.error.%s', $e->apiCode)),
-            default => t('radio.library.error.refused', ['code' => $e->apiCode]),
-        };
-    }
-
-    protected function api(Server $server): MediaApi
-    {
-        return new MediaApi($this->client($server));
-    }
-
-    protected function categoriesApi(Server $server): CategoriesApi
-    {
-        return new CategoriesApi($this->client($server));
-    }
-
-    private function client(Server $server): Client
-    {
-        return new Clients($this->app->crypto, new Transport())->for($server);
     }
 
     protected function rotationApi(Server $server): RotationApi
@@ -139,11 +78,6 @@ abstract class LibraryPages extends Controller
     {
         $name = $media->artist === '' ? $media->title : \sprintf('%s – %s', $media->artist, $media->title);
         $this->app->adminLog->add(\sprintf('radio.library.%s', $action), \sprintf('%s · %s', $name, $server->name));
-    }
-
-    protected function path(int $server): string
-    {
-        return \sprintf('%s/%d', self::PATH, $server);
     }
 
     /** The list with its search and filters. */
