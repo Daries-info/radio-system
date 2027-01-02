@@ -96,7 +96,7 @@
                     </table>
                 </div>
                 @if($actions !== [])
-                        <div class="grid-tools">
+                        <div class="rs-bulk">
                             <select name="action" required aria-label="{{ t('radio.bulk.action') }}">
                                 <option value="">{{ t('radio.bulk.action') }}</option>
                                 @foreach($actions as $action)
