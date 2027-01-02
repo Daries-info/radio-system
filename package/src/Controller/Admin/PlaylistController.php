@@ -12,11 +12,13 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Library\CategoryRuntime;
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\PlaylistChanges;
 use Daries\Radio\Library\PlaylistOrder;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Tonveil\Category;
+use Daries\Radio\Tonveil\MediaApi;
 use Daries\Radio\Tonveil\Playlist;
 use Daries\Radio\Tonveil\PlaylistDetail;
 use Daries\Radio\Tonveil\PlaylistEntry;
@@ -33,6 +35,9 @@ use function Forenkern\t;
 final class PlaylistController extends PlaylistPages
 {
     private const int MAX_NAME = 100;
+
+    /** A page of 500 titles may be more than the usual answer. */
+    private const int MAX_PAGE_BYTES = 4 * 1024 * 1024;
 
     /** With a single server its playlists at once. */
     public function index(): Response
@@ -227,6 +232,40 @@ final class PlaylistController extends PlaylistPages
         return $this->redirect($this->path($server->id), t('radio.playlist.done.delete'));
     }
 
+    /** How long the titles of the categories run, for the script of the pages. */
+    public function durations(int $id): Response
+    {
+        $server = $this->reachable($id);
+        if (!$server->readsMedia()) {
+            throw new HttpException(403);
+        }
+        try {
+            $groups = CategoryRuntime::read(new MediaApi($this->client($server)->allowing(self::MAX_PAGE_BYTES)));
+        } catch (TonveilException $e) {
+            $this->failed($server, $e);
+            $groups = null;
+        }
+
+        return Response::json(['groups' => $groups]);
+    }
+
+    private static function amount(string $unit, int|string $number): string
+    {
+        return t(\sprintf('radio.duration.%s', $unit), ['n' => $number]);
+    }
+
+    /** The texts with which the script writes a running time, for one and for many. */
+    private function words(): string
+    {
+        $words = [];
+        foreach (array_keys(TimeCode::UNITS) as $unit) {
+            $words[$unit] = [self::amount($unit, 1), self::amount($unit, '#')];
+        }
+        $words['line'] = [t('radio.playlist.runtime.value', ['n' => 1]), t('radio.playlist.runtime.value', ['n' => '#'])];
+
+        return json_encode($words, JSON_THROW_ON_ERROR);
+    }
+
     /** A server on which playlists may be created now. */
     private function creating(int $id): Server
     {
@@ -368,6 +407,7 @@ final class PlaylistController extends PlaylistPages
             'form' => $form,
             'source' => $source?->playlist,
             'list' => $this->path($server->id),
+            'words' => $this->words(),
         ], $status);
     }
 
@@ -395,6 +435,8 @@ final class PlaylistController extends PlaylistPages
             'creates' => $server->createsPlaylists(),
             'list' => $this->path($server->id),
             'path' => $this->playlistPath($server->id, $playlist->id),
+            'runtime' => $playlist->kind === PlaylistKind::Categories && $server->readsMedia(),
+            'words' => $this->words(),
         ] + $this->titles($server, $detail), $status);
     }
 
@@ -410,7 +452,7 @@ final class PlaylistController extends PlaylistPages
         }
         $links = $server->readsMedia() && $this->app->user->can(LibraryAccess::MANAGE);
         $changes = $this->changes($server, $detail->playlist);
-        [$unit, $parts] = TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries)));
+        $total = TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries)));
 
         return [
             'entries' => array_map(static fn(PlaylistEntry $entry): array => [
@@ -420,7 +462,7 @@ final class PlaylistController extends PlaylistPages
                 'state' => $entry->media->state,
                 'url' => $links ? \sprintf('admin/radio/library/%d/title/%s', $server->id, $entry->media->id) : null,
             ], $detail->entries),
-            'total' => t(\sprintf('radio.playlist.duration.%s', $unit), $parts),
+            'total' => implode(' ', array_map(self::amount(...), array_keys($total), $total)),
             'adds' => $changes && $server->readsMedia(),
             'sortable' => $changes && count($detail->entries) <= PlaylistsApi::MAX_ITEMS,
             'tooLong' => count($detail->entries) > PlaylistsApi::MAX_ITEMS,

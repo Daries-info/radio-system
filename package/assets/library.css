@@ -48,3 +48,7 @@
 .rs-remove {
   margin-left: auto;
 }
+
+.rs-runtime {
+  margin-block-end: 1rem;
+}

@@ -14,6 +14,9 @@ namespace Daries\Radio\Library;
 
 final class TimeCode
 {
+    /** Seconds of each unit of a sum, a month has 30 days. */
+    public const array UNITS = ['mo' => 2592000, 'w' => 604800, 'd' => 86400, 'h' => 3600, 'm' => 60, 's' => 1];
+
     public static function format(int $milliseconds, bool $tenths = true): string
     {
         $tenth = intdiv($milliseconds + 50, 100);
@@ -24,19 +27,25 @@ final class TimeCode
     }
 
     /**
-     * A sum in the units which are written out: hours and minutes from one hour on.
+     * A sum as it is written out: the largest unit and the one below it, if that is not zero.
      *
-     * @return array{'hours'|'minutes'|'seconds', array<string, int>}
+     * @return non-empty-array<string, int> number by unit of UNITS
      */
     public static function total(int $milliseconds): array
     {
         $seconds = intdiv($milliseconds + 500, 1000);
+        $units = array_keys(self::UNITS);
+        $first = array_find_key(self::UNITS, static fn(int $size): bool => $seconds >= $size) ?? 's';
+        $parts = [$first => intdiv($seconds, self::UNITS[$first])];
+        $next = $units[(int)array_search($first, $units, true) + 1] ?? null;
+        if ($next !== null) {
+            $rest = intdiv($seconds % self::UNITS[$first], self::UNITS[$next]);
+            if ($rest > 0) {
+                $parts[$next] = $rest;
+            }
+        }
 
-        return match (true) {
-            $seconds >= 3600 => ['hours', ['h' => intdiv($seconds, 3600), 'm' => intdiv($seconds, 60) % 60]],
-            $seconds >= 60 => ['minutes', ['m' => intdiv($seconds, 60), 's' => $seconds % 60]],
-            default => ['seconds', ['s' => $seconds]],
-        };
+        return $parts;
     }
 
     /** Milliseconds of "ss", "m:ss" or "h:mm:ss" with an optional fraction, null if it is none. */

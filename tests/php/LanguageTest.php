@@ -19,6 +19,7 @@ use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
 use Daries\Radio\Library\BulkAction;
+use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Dj\DjResult;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Station\AddressError;
@@ -174,8 +175,8 @@ final class LanguageTest extends TestCase
         foreach (['not_found', 'conflict', 'validation_failed'] as $code) {
             self::assertContains(\sprintf('radio.playlist.error.%s', $code), $keys);
         }
-        foreach (['hours', 'minutes', 'seconds'] as $unit) {
-            self::assertContains(\sprintf('radio.playlist.duration.%s', $unit), $keys);
+        foreach (array_keys(TimeCode::UNITS) as $unit) {
+            self::assertContains(\sprintf('radio.duration.%s', $unit), $keys);
         }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);

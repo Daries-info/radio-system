@@ -16,6 +16,9 @@
             <p class="muted">{{ t('radio.playlist.copy_help') }}</p>
         @endif
         @include('form', ['form' => $form])
+        @if(isset($form->fields['categories']))
+            <p class="muted rs-runtime">{{ t('radio.playlist.runtime.selected') }} @include('daries.radio-system::admin/playlist-runtime', ['stored' => null])<br><small>{{ t('radio.playlist.runtime.help') }}</small></p>
+        @endif
         <button class="btn btn-main">{{ t('radio.playlist.create') }}</button>
     </form>
 @endsection
