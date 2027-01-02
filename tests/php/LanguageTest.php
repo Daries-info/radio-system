@@ -29,6 +29,7 @@ use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\Media;
+use Daries\Radio\Tonveil\PlaylistKind;
 use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\StreamSettings;
 use Daries\Radio\Tonveil\StreamStatus;
@@ -160,6 +161,19 @@ final class LanguageTest extends TestCase
         foreach (['upload', 'replace'] as $action) {
             self::assertContains(\sprintf('log.radio.library.%s', $action), $keys);
         }
+        foreach (PlaylistKind::cases() as $kind) {
+            self::assertContains(\sprintf('radio.playlist.kind.%s', $kind->value), $keys);
+            self::assertContains(\sprintf('radio.playlist.new_%s', $kind->value), $keys);
+        }
+        foreach (['create', 'delete'] as $action) {
+            self::assertContains(\sprintf('radio.playlist.done.%s', $action), $keys);
+        }
+        foreach (['create', 'edit', 'titles', 'delete'] as $action) {
+            self::assertContains(\sprintf('log.radio.playlist.%s', $action), $keys);
+        }
+        foreach (['not_found', 'conflict', 'validation_failed'] as $code) {
+            self::assertContains(\sprintf('radio.playlist.error.%s', $code), $keys);
+        }
         foreach (Quality::cases() as $quality) {
             self::assertContains(\sprintf('radio.quality.%s', $quality->value), $keys);
         }
@@ -176,6 +190,7 @@ final class LanguageTest extends TestCase
             'perm.daries.radio-system.crew',
             'perm.daries.radio-system.live',
             'perm.daries.radio-system.library',
+            'perm.daries.radio-system.program',
             'log.radio.server.create',
             'log.radio.server.update',
             'log.radio.server.trust',

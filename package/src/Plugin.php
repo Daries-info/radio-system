@@ -16,6 +16,7 @@ use Daries\Radio\Controller\Admin\BulkController;
 use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
+use Daries\Radio\Controller\Admin\PlaylistController;
 use Daries\Radio\Controller\Admin\RotationController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
@@ -40,6 +41,7 @@ use Daries\Radio\Library\UploadRun;
 use Daries\Radio\Library\Uploads;
 use Daries\Radio\Library\UploadStore;
 use Daries\Radio\Player\PlayerBar;
+use Daries\Radio\Program\ProgramAccess;
 use Daries\Radio\Site\Boxes;
 use Daries\Radio\Site\HeaderMenu;
 use Daries\Radio\Site\RadioPage;
@@ -85,6 +87,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->permission(new Permission(DjAccount::RIGHT, 'radio'));
         $register->permission(new Permission(DjAccount::MANAGE, 'admin'));
         $register->permission(new Permission(LibraryAccess::MANAGE, 'admin'));
+        $register->permission(new Permission(ProgramAccess::MANAGE, 'admin'));
 
         $register->provide(static fn(): RadioPage => new RadioPage());
 
@@ -97,6 +100,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $this->djs($register, $register->app);
         $this->library($register);
         $this->uploads($register, $register->app);
+        $this->playlists($register);
     }
 
     public function installed(App $app): void
@@ -385,6 +389,21 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         }
     }
 
+    /** The playlists of the servers in the admin panel. */
+    private function playlists(Registrar $register): void
+    {
+        $manage = ProgramAccess::MANAGE;
+        $register->adminMenu('radio', 'radio/playlists', 'radio.playlists', 'list-ordered', $manage);
+        $register->adminGet('radio/playlists', [PlaylistController::class, 'index'], $manage);
+        $register->adminGet('radio/playlists/{id}', [PlaylistController::class, 'show'], $manage);
+        // Before {pid}, which would match "new" too.
+        $register->adminGet('radio/playlists/{id}/new', [PlaylistController::class, 'create'], $manage);
+        $register->adminPost('radio/playlists/{id}/new', [PlaylistController::class, 'store'], $manage);
+        $register->adminGet('radio/playlists/{id}/{pid}', [PlaylistController::class, 'edit'], $manage);
+        $register->adminPost('radio/playlists/{id}/{pid}', [PlaylistController::class, 'update'], $manage);
+        $register->adminPost('radio/playlists/{id}/{pid}/delete', [PlaylistController::class, 'delete'], $manage);
+    }
+
     /** Files for the library: the pages, the job which hands them over and what forgets them. */
     private function uploads(Registrar $register, App $app): void
     {
@@ -398,7 +417,8 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         foreach (['retry', 'cancel'] as $action) {
             $register->adminPost(\sprintf('radio/library/{id}/uploads/{upload}/%s', $action), [UploadController::class, $action], $manage);
         }
-        $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/');
+        $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/')
+            || str_starts_with($app->request->path, 'admin/radio/playlists/');
         $register->js('js/upload.js', admin: true, when: $pages);
         $register->js('js/library.js', admin: true, when: $pages);
         $register->css('library.css', admin: true, when: $pages);
