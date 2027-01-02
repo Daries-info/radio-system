@@ -8,6 +8,8 @@
 
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { FakeCategories } from './fake-categories.ts';
+import { FakeRotation } from './fake-rotation.ts';
 import type { Reply, State } from './fake-streams.ts';
 
 export interface Title {
@@ -19,6 +21,7 @@ export interface Title {
   state: string;
   title: string;
   artist: string;
+  category_ids: string[];
   /** Stands for the audio, not part of the answers. */
   hash: string;
   [field: string]: unknown;
@@ -46,11 +49,15 @@ export class FakeMedia {
     const titles = (state.media ??= {});
     const { id, action } = match.groups ?? {};
     if (id === undefined) {
-      return method === 'GET' ? this.list(Object.values(titles), url) : this.upload(state, url, content);
+      return method === 'GET' ? this.list(state, url) : this.upload(state, url, content);
     }
     const title = titles[id];
     if (title === undefined) {
       return this.error(404, 'not_found');
+    }
+    const failure = method === 'GET' ? undefined : state.failTitles?.[title.id];
+    if (failure !== undefined) {
+      return failure === 'garbled' ? { status: 200, body: 'garbled' } : this.error(500, failure);
     }
     if (action === 'file') {
       return this.replace(state, title, url, content);
@@ -63,6 +70,7 @@ export class FakeMedia {
     } else if (method === 'DELETE') {
       if (url.searchParams.get('delete_file') === 'true') {
         delete titles[id];
+        delete state.rotation?.[id];
       } else {
         title.state = 'removed';
       }
@@ -73,15 +81,24 @@ export class FakeMedia {
       if (changes['title'] === 'invalid') {
         return this.error(400, 'validation_failed', { field: 'title' });
       }
+      const categories = changes['category_ids'] as string[] | undefined;
+      if (categories?.some((each) => FakeCategories.of(state)[each] === undefined)) {
+        return this.error(400, 'validation_failed');
+      }
+      // As Tonveil: only without given categories does a new type move into or out of the default one.
+      if (categories === undefined && typeof changes['type'] === 'string' && changes['type'] !== title.type) {
+        this.standard(title, changes['type'] === 'music', title.type === 'music');
+      }
       Object.assign(title, changes, { updated_at: new Date().toISOString() });
     }
     this.write(state);
-    return { status: 200, body: this.shown(title) };
+    return { status: 200, body: this.shown(state, title) };
   }
 
-  private list(all: Title[], url: URL): Reply {
-    const [q, type, wanted] = ['q', 'type', 'state'].map((name) => url.searchParams.get(name));
-    const found = all
+  private list(state: State, url: URL): Reply {
+    const [q, type, wanted, category] = ['q', 'type', 'state', 'category_id'].map((name) => url.searchParams.get(name));
+    const found = Object.values(state.media ?? {})
+      .filter((title) => category === null || title.category_ids.includes(category ?? ''))
       .filter((title) => (wanted === null ? title.state !== 'removed' : title.state === wanted))
       .filter((title) => type === null || title.type === type)
       .filter(
@@ -91,7 +108,7 @@ export class FakeMedia {
       )
       .sort((a, b) => a.artist.localeCompare(b.artist) || a.title.localeCompare(b.title));
     const offset = Number(url.searchParams.get('offset') ?? 0);
-    const items = found.slice(offset, offset + Number(url.searchParams.get('limit') ?? 100)).map((title) => this.shown(title));
+    const items = found.slice(offset, offset + Number(url.searchParams.get('limit') ?? 100)).map((title) => this.shown(state, title));
     return { status: 200, body: { items, total: found.length } };
   }
 
@@ -136,9 +153,12 @@ export class FakeMedia {
       hash,
     };
     entry.state = 'pending';
+    if (same === undefined) {
+      this.standard(entry, entry.type === 'music', false);
+    }
     titles[id] = entry;
     this.write(state);
-    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 201, body: this.shown(entry) };
+    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 201, body: this.shown(state, entry) };
   }
 
   private replace(state: State, title: Title, url: URL, content: Buffer): Reply {
@@ -165,7 +185,7 @@ export class FakeMedia {
       end_cut_ms: null,
     });
     this.write(state);
-    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 200, body: this.shown(title) };
+    return state.failUpload === 'stored' ? this.error(500, 'internal') : { status: 200, body: this.shown(state, title) };
   }
 
   /** What is refused before anything is stored. */
@@ -186,9 +206,18 @@ export class FakeMedia {
     return content.length > (state.maxUploadMb ?? 1024) * 1024 * 1024 ? this.error(413, 'too_large') : null;
   }
 
-  private shown(title: Title): Record<string, unknown> {
+  private shown(state: State, title: Title): Record<string, unknown> {
     const { hash, ...shown } = title;
-    return shown;
+    return { ...shown, rotation_level: FakeRotation.level(state, title.id) };
+  }
+
+  private standard(title: Title, add: boolean, remove: boolean): void {
+    const id = FakeCategories.defaultId;
+    if (add && !title.category_ids.includes(id)) {
+      title.category_ids.push(id);
+    } else if (!add && remove) {
+      title.category_ids = title.category_ids.filter((each) => each !== id);
+    }
   }
 
   private hash(content: Buffer): string {

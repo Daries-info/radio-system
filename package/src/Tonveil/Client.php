@@ -60,10 +60,15 @@ final class Client
         return $this->change('PATCH', $path, $body);
     }
 
-    /** @throws TonveilException */
-    public function put(string $path): void
+    /**
+     * @param array<string, mixed>|null $body
+     * @return array<mixed>
+     *
+     * @throws TonveilException
+     */
+    public function put(string $path, ?array $body = null): array
     {
-        $this->change('PUT', $path, null);
+        return $this->change('PUT', $path, $body);
     }
 
     /** @throws TonveilException */

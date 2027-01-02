@@ -18,6 +18,7 @@ use Daries\Radio\Library\UploadState;
 use Daries\Radio\Player\PlayerBar;
 use Daries\Radio\Source\SourceError;
 use Daries\Radio\Source\SourceType;
+use Daries\Radio\Library\BulkAction;
 use Daries\Radio\Dj\DjResult;
 use Daries\Radio\Dj\DjState;
 use Daries\Radio\Station\AddressError;
@@ -28,6 +29,7 @@ use Daries\Radio\Crew\LivePayload;
 use Daries\Radio\Crew\LiveProblem;
 use Daries\Radio\Status\History;
 use Daries\Radio\Tonveil\Media;
+use Daries\Radio\Tonveil\RotationLevel;
 use Daries\Radio\Tonveil\StreamSettings;
 use Daries\Radio\Tonveil\StreamStatus;
 use Daries\Radio\Tonveil\TonveilError;
@@ -117,6 +119,23 @@ final class LanguageTest extends TestCase
         self::assertContains('radio.crew.log_unknown', $keys);
         foreach (Media::TYPES as $type) {
             self::assertContains(\sprintf('radio.library.type.%s', $type), $keys);
+        }
+        foreach (BulkAction::cases() as $action) {
+            self::assertContains(\sprintf('radio.bulk.action.%s', $action->value), $keys);
+        }
+        foreach (['refused', 'unclear', 'skipped'] as $part) {
+            self::assertContains(\sprintf('radio.bulk.%s', $part), $keys);
+        }
+        self::assertContains('log.radio.library.rotation', $keys);
+        self::assertContains('log.radio.library.bulk', $keys);
+        foreach (RotationLevel::cases() as $level) {
+            self::assertContains(\sprintf('radio.rotation.level.%s', $level->value), $keys);
+        }
+        foreach (['create', 'rename', 'delete'] as $action) {
+            self::assertContains(\sprintf('log.radio.category.%s', $action), $keys);
+        }
+        foreach (['create', 'delete'] as $action) {
+            self::assertContains(\sprintf('radio.category.done.%s', $action), $keys);
         }
         foreach (Media::STATES as $state) {
             self::assertContains(\sprintf('radio.library.state.%s', $state), $keys);

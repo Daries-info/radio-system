@@ -42,6 +42,10 @@ final readonly class Media
         public string $error,
         public bool $artistMissing,
         public string $originalName,
+        /** @var list<string> */
+        public array $categoryIds = [],
+        /** Level of today (UTC), only music follows it. */
+        public RotationLevel $rotationLevel = RotationLevel::Low,
     ) {}
 
     /**
@@ -78,6 +82,11 @@ final readonly class Media
             $text('error'),
             in_array('artist', $missing, true),
             $text('original_name'),
+            array_values(array_filter(
+                array_map(static fn(mixed $category): string => is_string($category) ? strtolower($category) : '', is_array($answer['category_ids'] ?? null) ? $answer['category_ids'] : []),
+                Stream::isId(...),
+            )),
+            RotationLevel::tryFrom($text('rotation_level')) ?? RotationLevel::Low,
         );
     }
 }

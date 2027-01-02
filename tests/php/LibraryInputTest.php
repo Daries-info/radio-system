@@ -29,6 +29,16 @@ final class LibraryInputTest extends TestCase
         self::assertSame([1, 1, 2], [$filter->pages(0), $filter->pages(50), $filter->pages(51)]);
     }
 
+    public function testTheCategoryOfTheFilterHasToBeAnId(): void
+    {
+        $read = static fn(string $category): LibraryFilter => LibraryFilter::read(
+            static fn(string $key): string => $key === 'category' ? $category : '',
+        );
+
+        self::assertSame('', $read('../keys')->category);
+        self::assertSame(['category' => 'c47849ce-86aa-4b06-b5e0-0bd315d84cfb'], $read('C47849CE-86AA-4B06-B5E0-0BD315D84CFB')->query(1));
+    }
+
     /** @return iterable<string, array{string, ?int}> */
     public static function positions(): iterable
     {

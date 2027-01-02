@@ -18,6 +18,10 @@ use PHPUnit\Framework\TestCase;
 
 final class TitleChangesTest extends TestCase
 {
+    private const string DEFAULT = '628ece52-7bd8-4ee1-badf-29f16744f69b';
+
+    private const string MORNING = 'c47849ce-86aa-4b06-b5e0-0bd315d84cfb';
+
     public function testAnUntouchedFormChangesNothing(): void
     {
         // Rounded in the form, must not be sent back.
@@ -53,8 +57,34 @@ final class TitleChangesTest extends TestCase
     public function testAChangeByOthersIsSeen(): void
     {
         self::assertNotSame(TitleChanges::fingerprint($this->media([])), TitleChanges::fingerprint($this->media(['album' => 'Tides'])));
+        self::assertNotSame(TitleChanges::fingerprint($this->media([])), TitleChanges::fingerprint($this->media(['category_ids' => [self::MORNING]])));
         // The analysis changes other fields only.
         self::assertSame(TitleChanges::fingerprint($this->media([])), TitleChanges::fingerprint($this->media(['state' => 'ready', 'duration_ms' => 1])));
+    }
+
+    public function testCategoriesAreSentOnlyWhenTheyChange(): void
+    {
+        $media = $this->media(['category_ids' => [self::DEFAULT, self::MORNING]]);
+        $input = TitleChanges::values($media);
+
+        self::assertSame([], TitleChanges::read($media, $input, [self::MORNING, self::DEFAULT], self::DEFAULT)->changes);
+        self::assertSame([], TitleChanges::read($media, $input, null, self::DEFAULT)->changes);
+        self::assertSame(['category_ids' => [self::DEFAULT]], TitleChanges::read($media, $input, [self::DEFAULT], self::DEFAULT)->changes);
+        self::assertSame(['category_ids' => []], TitleChanges::read($media, $input, [], self::DEFAULT)->changes);
+    }
+
+    public function testANewTypeAlongWithCategoriesMovesOutOfTheDefaultOne(): void
+    {
+        $media = $this->media(['category_ids' => [self::DEFAULT]]);
+        $input = ['type' => 'jingle'] + TitleChanges::values($media);
+
+        self::assertSame([self::MORNING], TitleChanges::read($media, $input, [self::DEFAULT, self::MORNING], self::DEFAULT)->changes['category_ids']);
+        // Without a change of the categories Tonveil does it itself.
+        self::assertSame(['type' => 'jingle'], TitleChanges::read($media, $input, [self::DEFAULT], self::DEFAULT)->changes);
+
+        $spot = $this->media(['type' => 'ad']);
+        $music = ['type' => 'music'] + TitleChanges::values($spot);
+        self::assertSame([self::MORNING, self::DEFAULT], TitleChanges::read($spot, $music, [self::MORNING], self::DEFAULT)->changes['category_ids']);
     }
 
     /** @param array<string, mixed> $changes */

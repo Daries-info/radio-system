@@ -12,8 +12,11 @@ declare(strict_types=1);
 
 namespace Daries\Radio;
 
+use Daries\Radio\Controller\Admin\BulkController;
+use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
+use Daries\Radio\Controller\Admin\RotationController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
 use Daries\Radio\Controller\Admin\StreamController;
@@ -366,8 +369,17 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminMenu('radio', 'radio/library', 'radio.library', 'list', $manage);
         $register->adminGet('radio/library', [LibraryController::class, 'index'], $manage);
         $register->adminGet('radio/library/{id}', [LibraryController::class, 'show'], $manage);
+        $register->adminPost('radio/library/{id}/bulk', [BulkController::class, 'confirm'], $manage);
+        $register->adminPost('radio/library/{id}/bulk/run', [BulkController::class, 'run'], $manage);
+        $register->adminGet('radio/library/{id}/categories', [CategoryController::class, 'index'], $manage);
+        $register->adminPost('radio/library/{id}/categories', [CategoryController::class, 'create'], $manage);
+        $register->adminGet('radio/library/{id}/categories/{cid}', [CategoryController::class, 'edit'], $manage);
+        $register->adminPost('radio/library/{id}/categories/{cid}', [CategoryController::class, 'update'], $manage);
+        $register->adminPost('radio/library/{id}/categories/{cid}/delete', [CategoryController::class, 'delete'], $manage);
         $register->adminGet('radio/library/{id}/title/{mid}', [LibraryController::class, 'title'], $manage);
         $register->adminPost('radio/library/{id}/title/{mid}', [LibraryController::class, 'update'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}/rotation', [RotationController::class, 'add'], $manage);
+        $register->adminPost('radio/library/{id}/title/{mid}/rotation/delete', [RotationController::class, 'remove'], $manage);
         foreach (['remove', 'restore', 'delete'] as $action) {
             $register->adminPost(\sprintf('radio/library/{id}/title/{mid}/%s', $action), [LibraryController::class, $action], $manage);
         }
@@ -388,6 +400,7 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         }
         $pages = static fn(): bool => str_starts_with($app->request->path, 'admin/radio/library/');
         $register->js('js/upload.js', admin: true, when: $pages);
+        $register->js('js/library.js', admin: true, when: $pages);
         $register->css('library.css', admin: true, when: $pages);
         $register->job('upload', static function () use ($app): void {
             if (!UploadRun::possible()) {

@@ -1,4 +1,27 @@
-/* Radio system: the upload of the library in the admin panel. */
+/* Radio system: the library in the admin panel. */
+
+.rs-check {
+  width: 2.5rem;
+}
+
+/* The form around the list must not get the space between two forms. */
+.grid > [data-radio-bulk] {
+  margin-top: 0;
+}
+
+/* Not .grid-tools: Forenkern hides the buttons there, as its selects submit by themselves. */
+.rs-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.rs-bulk select {
+  width: auto;
+  max-width: 100%;
+}
 
 .rs-uploads > section {
   margin-top: 1.25rem;

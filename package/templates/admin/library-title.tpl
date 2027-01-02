@@ -32,8 +32,65 @@
                 <dt>{{ t('radio.library.file_name') }}</dt>
                 <dd>{{ $media->originalName }}</dd>
             </div>
+            <div>
+                <dt>{{ t('radio.library.categories') }}</dt>
+                <dd>{{ $categories === [] ? '–' : implode(', ', $categories) }}</dd>
+            </div>
         </dl>
     </section>
+    @if($media->type === 'music')
+        <section class="panel narrow">
+            <h2>{{ t('radio.library.rotation') }}</h2>
+            @if($rotationProblem !== '')
+                <p class="note note-warn">{{ icon('triangle-alert') }}<span>{{ $rotationProblem }}</span></p>
+            @else
+                <p>{{ t('radio.rotation.today') }}: {{ t(sprintf('radio.rotation.level.%s', $media->rotationLevel->value)) }}</p>
+                @if($rotation === [])
+                    <p class="muted">{{ t('radio.rotation.none') }}</p>
+                @else
+                    <div class="grid-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ t('radio.rotation.days') }}</th>
+                                    <th scope="col">{{ t('radio.rotation.level') }}</th>
+                                    @if($writes && $media->state !== 'removed')
+                                        <th><span class="sr">{{ t('grid.actions') }}</span></th>
+                                    @endif
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach($rotation as $range)
+                                    <tr>
+                                        <td data-label="{{ t('radio.rotation.days') }}"><span class="cell">{{ $range['shown'] }}</span></td>
+                                        <td data-label="{{ t('radio.rotation.level') }}"><span class="cell">{{ t(sprintf('radio.rotation.level.%s', $range['level'])) }}</span></td>
+                                        @if($writes && $media->state !== 'removed')
+                                            <td class="grid-actions">
+                                                <form method="post" action="{{ url(sprintf('%s/rotation/delete', $path)) }}">
+                                                    {{ csrf() }}
+                                                    <input type="hidden" name="from" value="{{ $range['from'] }}">
+                                                    <input type="hidden" name="to" value="{{ $range['to'] }}">
+                                                    <button class="btn">{{ t('radio.rotation.remove') }}</button>
+                                                </form>
+                                            </td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+                @if($writes && $media->state !== 'removed')
+                    <form method="post" action="{{ url(sprintf('%s/rotation', $path)) }}">
+                        {{ csrf() }}
+                        @include('form', ['form' => $rotationForm])
+                        <button class="btn btn-main">{{ t('radio.rotation.add') }}</button>
+                    </form>
+                @endif
+                <p class="muted">{{ t('radio.rotation.help') }}</p>
+            @endif
+        </section>
+    @endif
     @if(!$writes)
         <p class="note">{{ icon('info') }}<span>{{ t('radio.library.read_only') }}</span></p>
     @elseif($media->state !== 'removed')
@@ -41,6 +98,9 @@
             {{ csrf() }}
             <input type="hidden" name="base" value="{{ $base }}">
             @include('form', ['form' => $form])
+            @if(isset($form->fields['categories']))
+                <input type="hidden" name="has_categories" value="1">
+            @endif
             <button class="btn btn-main">{{ t('save') }}</button>
         </form>
         @if($available)

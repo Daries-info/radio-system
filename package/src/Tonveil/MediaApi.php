@@ -24,10 +24,10 @@ final readonly class MediaApi
      *
      * @throws TonveilException
      */
-    public function page(string $search = '', string $type = '', string $state = '', int $limit = 50, int $offset = 0): MediaPage
+    public function page(string $search = '', string $type = '', string $state = '', int $limit = 50, int $offset = 0, string $category = ''): MediaPage
     {
         $query = array_filter(
-            ['q' => $search, 'type' => $type, 'state' => $state, 'limit' => $limit, 'offset' => $offset],
+            ['q' => $search, 'type' => $type, 'state' => $state, 'category_id' => $category, 'limit' => $limit, 'offset' => $offset],
             static fn(string|int $value): bool => $value !== '',
         );
         $answer = $this->client->get(\sprintf('/media?%s', http_build_query($query, '', '&', PHP_QUERY_RFC3986)));
@@ -48,7 +48,7 @@ final readonly class MediaApi
     }
 
     /**
-     * @param array<string, int|string|null> $changes fields of MediaUpdate, at least one
+     * @param array<string, int|string|list<string>|null> $changes fields of MediaUpdate, at least one
      *
      * @throws TonveilException
      */

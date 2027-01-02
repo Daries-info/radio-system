@@ -16,8 +16,10 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
+import { FakeCategories } from './fake-categories.ts';
 import { FakeDjs } from './fake-djs.ts';
 import { FakeMedia } from './fake-media.ts';
+import { FakeRotation } from './fake-rotation.ts';
 import { FakeStreams } from './fake-streams.ts';
 
 export class FakeTonveil {
@@ -26,6 +28,8 @@ export class FakeTonveil {
   private readonly streams: FakeStreams;
   private readonly djs: FakeDjs;
   private readonly media: FakeMedia;
+  private readonly categories: FakeCategories;
+  private readonly rotation: FakeRotation;
 
   constructor(log: string, health = 'ok', state = `${log}.state`) {
     this.log = log;
@@ -33,6 +37,8 @@ export class FakeTonveil {
     this.streams = new FakeStreams(state);
     this.djs = new FakeDjs(state);
     this.media = new FakeMedia(state);
+    this.categories = new FakeCategories(state);
+    this.rotation = new FakeRotation(state);
   }
 
   handle(request: IncomingMessage, response: ServerResponse): void {
@@ -58,14 +64,20 @@ export class FakeTonveil {
       this.answer(response, key, this.identity(key));
       return;
     }
-    if (/^\/api\/v1\/(streams|djs|media|settings)/.test(path)) {
+    if (/^\/api\/v1\/(streams|djs|media|categories|settings)/.test(path)) {
       // Keys which stand for an error answer these with it too.
       if (key !== 'ok') {
         this.answer(response, key, {});
         return;
       }
       const url = new URL(path, 'https://localhost');
-      const reply = this.media.reply(method, url, content) ?? this.djs.reply(method, url, data) ?? this.streams.reply(method, url, data);
+      // Rotation first: "rotation" is no title id.
+      const reply =
+        this.rotation.reply(method, url, data) ??
+        this.categories.reply(method, url, data) ??
+        this.media.reply(method, url, content) ??
+        this.djs.reply(method, url, data) ??
+        this.streams.reply(method, url, data);
       if (reply === undefined) {
         return;
       }
