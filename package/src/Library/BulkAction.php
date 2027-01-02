@@ -17,6 +17,7 @@ enum BulkAction: string
     case AddCategory = 'add_category';
     case RemoveCategory = 'remove_category';
     case Rotation = 'rotation';
+    case AddPlaylist = 'add_playlist';
     case Type = 'type';
     case Genre = 'genre';
     case Remove = 'remove';

@@ -19,7 +19,10 @@
         <section class="panel narrow danger-zone">
             <h2>{{ t('radio.category.delete') }}</h2>
             <p class="muted">{{ t('radio.category.delete_help') }}</p>
-            <form method="post" action="{{ url(sprintf('%s/delete', $path)) }}" data-confirm="{{ t('radio.category.delete_confirm', ['name' => $category->name]) }}">
+            @if($warning !== '')
+                <p class="note note-warn">{{ icon('triangle-alert') }}<span>{{ $warning }}</span></p>
+            @endif
+            <form method="post" action="{{ url(sprintf('%s/delete', $path)) }}" data-confirm="{{ trim(sprintf('%s %s', t('radio.category.delete_confirm', ['name' => $category->name]), $warning)) }}">
                 {{ csrf() }}
                 <button class="btn btn-danger">{{ t('radio.category.delete') }}</button>
             </form>

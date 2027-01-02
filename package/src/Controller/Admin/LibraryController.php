@@ -20,6 +20,7 @@ use Daries\Radio\Library\RotationPlan;
 use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Library\TitleChanges;
 use Daries\Radio\Library\UploadLimits;
+use Daries\Radio\Program\ProgramAccess;
 use Daries\Radio\Library\Uploads;
 use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\Media;
@@ -85,9 +86,23 @@ final class LibraryController extends LibraryPages
             'types' => Media::TYPES,
             'states' => Media::STATES,
             'categories' => $categories,
-            'actions' => $server->managesMedia() ? BulkAction::forState($filter->state) : [],
+            'actions' => $this->actions($server, $filter),
             'hidden' => $filter->query($filter->page),
         ]);
+    }
+
+    /** @return list<BulkAction> what may be done with several titles of this list */
+    private function actions(Server $server, LibraryFilter $filter): array
+    {
+        if (!$server->managesMedia()) {
+            return [];
+        }
+        $plans = $this->app->user->can(ProgramAccess::MANAGE) && $server->writesPlaylist(null);
+
+        return array_values(array_filter(
+            BulkAction::forState($filter->state),
+            static fn(BulkAction $action): bool => $plans || $action !== BulkAction::AddPlaylist,
+        ));
     }
 
     public function title(int $id, string $mid): Response
