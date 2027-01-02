@@ -62,6 +62,22 @@ abstract class PlaylistPages extends ServerPages
         return !$playlist->default && $server->writesPlaylist($playlist->streamId);
     }
 
+    /**
+     * The playlist to change, if the key may.
+     *
+     * @return array{Server, PlaylistDetail|Response}
+     */
+    protected function changed(int $id, string $pid): array
+    {
+        $server = $this->reachable($id);
+        $detail = $this->find($server, $pid);
+        if ($detail instanceof PlaylistDetail && !$this->changes($server, $detail->playlist)) {
+            throw new HttpException(403);
+        }
+
+        return [$server, $detail];
+    }
+
     /** @return array<string, string>|null names of the streams by id, null if they cannot be asked for */
     protected function streamNames(Server $server): ?array
     {

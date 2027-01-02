@@ -129,22 +129,7 @@ final class BulkController extends LibraryPages
             ));
         }
 
-        return $this->redirect($back, $this->message($server, $result), $result->refused + $result->unclear + $result->skipped === 0 ? 'ok' : 'error');
-    }
-
-    private function message(Server $server, BulkResult $result): string
-    {
-        $parts = [t('radio.bulk.done', ['n' => count($result->done)])];
-        foreach (['refused' => $result->refused, 'unclear' => $result->unclear, 'skipped' => $result->skipped] as $key => $number) {
-            if ($number > 0) {
-                $parts[] = t(\sprintf('radio.bulk.%s', $key), ['n' => $number]);
-            }
-        }
-        if ($result->failure !== null) {
-            $parts[] = $this->failed($server, $result->failure);
-        }
-
-        return implode(' ', $parts);
+        return $this->redirect($back, $this->report($server, $result), $result->refused + $result->unclear + $result->skipped === 0 ? 'ok' : 'error');
     }
 
     /** @param array<string, Category> $categories */

@@ -165,7 +165,7 @@ final class LanguageTest extends TestCase
             self::assertContains(\sprintf('radio.playlist.kind.%s', $kind->value), $keys);
             self::assertContains(\sprintf('radio.playlist.new_%s', $kind->value), $keys);
         }
-        foreach (['create', 'delete'] as $action) {
+        foreach (['create', 'delete', 'add'] as $action) {
             self::assertContains(\sprintf('radio.playlist.done.%s', $action), $keys);
         }
         foreach (['create', 'edit', 'titles', 'delete'] as $action) {

@@ -17,6 +17,7 @@ use Daries\Radio\Controller\Admin\CategoryController;
 use Daries\Radio\Controller\Admin\DjController;
 use Daries\Radio\Controller\Admin\LibraryController;
 use Daries\Radio\Controller\Admin\PlaylistController;
+use Daries\Radio\Controller\Admin\PlaylistTitlesController;
 use Daries\Radio\Controller\Admin\RotationController;
 use Daries\Radio\Controller\Admin\ServerController;
 use Daries\Radio\Controller\Admin\StationController as AdminStationController;
@@ -402,6 +403,9 @@ final class Plugin implements \Forenkern\Package\Plugin, Lifecycle
         $register->adminGet('radio/playlists/{id}/{pid}', [PlaylistController::class, 'edit'], $manage);
         $register->adminPost('radio/playlists/{id}/{pid}', [PlaylistController::class, 'update'], $manage);
         $register->adminPost('radio/playlists/{id}/{pid}/delete', [PlaylistController::class, 'delete'], $manage);
+        $register->adminPost('radio/playlists/{id}/{pid}/titles', [PlaylistTitlesController::class, 'save'], $manage);
+        $register->adminGet('radio/playlists/{id}/{pid}/add', [PlaylistTitlesController::class, 'page'], $manage);
+        $register->adminPost('radio/playlists/{id}/{pid}/add', [PlaylistTitlesController::class, 'add'], $manage);
     }
 
     /** Files for the library: the pages, the job which hands them over and what forgets them. */

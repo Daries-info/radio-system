@@ -23,6 +23,16 @@ final class TimeCode
         return $tenths ? \sprintf('%s,%d', $text, $tenth % 10) : $text;
     }
 
+    /** For sums: h:mm:ss from one hour on. */
+    public static function total(int $milliseconds): string
+    {
+        $seconds = intdiv($milliseconds + 500, 1000);
+
+        return $seconds < 3600
+            ? \sprintf('%d:%02d', intdiv($seconds, 60), $seconds % 60)
+            : \sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
+    }
+
     /** Milliseconds of "ss", "m:ss" or "h:mm:ss" with an optional fraction, null if it is none. */
     public static function parse(string $text): ?int
     {

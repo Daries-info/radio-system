@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Library\BulkResult;
 use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Tonveil\CategoriesApi;
 use Daries\Radio\Tonveil\Client;
@@ -84,6 +85,26 @@ abstract class ServerPages extends Controller
             in_array($e->apiCode, static::CODES, true) => t(\sprintf('%s.%s', $texts ?? static::ERRORS, $e->apiCode)),
             default => t('radio.library.error.refused', ['code' => $e->apiCode]),
         };
+    }
+
+    /**
+     * What a change of several things, one after the other, did.
+     *
+     * @param BulkResult<mixed> $result
+     */
+    protected function report(Server $server, BulkResult $result): string
+    {
+        $parts = [t('radio.bulk.done', ['n' => count($result->done)])];
+        foreach (['refused' => $result->refused, 'unclear' => $result->unclear, 'skipped' => $result->skipped] as $key => $number) {
+            if ($number > 0) {
+                $parts[] = t(\sprintf('radio.bulk.%s', $key), ['n' => $number]);
+            }
+        }
+        if ($result->failure !== null) {
+            $parts[] = $this->failed($server, $result->failure);
+        }
+
+        return implode(' ', $parts);
     }
 
     protected function api(Server $server): MediaApi

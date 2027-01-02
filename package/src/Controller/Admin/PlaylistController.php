@@ -12,7 +12,10 @@ declare(strict_types=1);
 
 namespace Daries\Radio\Controller\Admin;
 
+use Daries\Radio\Library\LibraryAccess;
 use Daries\Radio\Library\PlaylistChanges;
+use Daries\Radio\Library\PlaylistOrder;
+use Daries\Radio\Library\TimeCode;
 use Daries\Radio\Tonveil\Category;
 use Daries\Radio\Tonveil\Playlist;
 use Daries\Radio\Tonveil\PlaylistDetail;
@@ -232,22 +235,6 @@ final class PlaylistController extends PlaylistPages
         return $server->createsPlaylists() ? $server : throw new HttpException(403);
     }
 
-    /**
-     * The playlist to change, if the key may.
-     *
-     * @return array{Server, PlaylistDetail|Response}
-     */
-    private function changed(int $id, string $pid): array
-    {
-        $server = $this->reachable($id);
-        $detail = $this->find($server, $pid);
-        if ($detail instanceof PlaylistDetail && !$this->changes($server, $detail->playlist)) {
-            throw new HttpException(403);
-        }
-
-        return [$server, $detail];
-    }
-
     private function source(Server $server, string $pid): PlaylistDetail|Response|null
     {
         return $pid === '' ? null : $this->find($server, $pid);
@@ -408,6 +395,38 @@ final class PlaylistController extends PlaylistPages
             'creates' => $server->createsPlaylists(),
             'list' => $this->path($server->id),
             'path' => $this->playlistPath($server->id, $playlist->id),
-        ], $status);
+        ] + $this->titles($server, $detail), $status);
+    }
+
+    /**
+     * The titles of a list of titles as the page shows them.
+     *
+     * @return array<string, mixed>
+     */
+    private function titles(Server $server, PlaylistDetail $detail): array
+    {
+        if ($detail->playlist->kind !== PlaylistKind::Tracks) {
+            return ['entries' => null];
+        }
+        $links = $server->readsMedia() && $this->app->user->can(LibraryAccess::MANAGE);
+        $changes = $this->changes($server, $detail->playlist);
+
+        return [
+            'entries' => array_map(static fn(PlaylistEntry $entry): array => [
+                'id' => $entry->id,
+                'name' => $entry->media->artist === '' ? $entry->media->title : \sprintf('%s – %s', $entry->media->artist, $entry->media->title),
+                'duration' => $entry->media->durationMs > 0 ? TimeCode::format($entry->media->durationMs, tenths: false) : '–',
+                'state' => $entry->media->state,
+                'url' => $links ? \sprintf('admin/radio/library/%d/title/%s', $server->id, $entry->media->id) : null,
+            ], $detail->entries),
+            'total' => TimeCode::total(array_sum(array_map(static fn(PlaylistEntry $entry): int => $entry->media->durationMs, $detail->entries))),
+            'adds' => $changes && $server->readsMedia(),
+            'sortable' => $changes && count($detail->entries) <= PlaylistsApi::MAX_ITEMS,
+            'tooLong' => count($detail->entries) > PlaylistsApi::MAX_ITEMS,
+            'max' => PlaylistsApi::MAX_ITEMS,
+            'binned' => array_any($detail->entries, static fn(PlaylistEntry $entry): bool => $entry->media->state === 'removed'),
+            'base' => PlaylistOrder::fingerprint($detail->entries),
+            'order' => implode(',', array_column($detail->entries, 'id')),
+        ];
     }
 }

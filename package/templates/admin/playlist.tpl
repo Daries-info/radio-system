@@ -41,6 +41,65 @@
         </dl>
     </section>
 
+    @if($entries !== null)
+        <section class="panel">
+            <div class="rs-head">
+                <div>
+                    <h2>{{ t('radio.playlist.titles', ['n' => count($entries)]) }}</h2>
+                    <p class="muted">{{ t('radio.playlist.total', ['time' => $total]) }}</p>
+                </div>
+                @if($adds)
+                    <a class="btn btn-main" href="{{ url(sprintf('%s/add', $path)) }}">{{ icon('plus') }}{{ t('radio.playlist.add') }}</a>
+                @endif
+            </div>
+            @if($entries === [])
+                <p class="muted">{{ t('radio.playlist.no_titles') }}</p>
+            @else
+                @if($tooLong)
+                    <p class="note note-warn">{{ icon('triangle-alert') }}<span>{{ t('radio.playlist.error.too_long', ['n' => $max]) }}</span></p>
+                @endif
+                @if($sortable)
+                    <form method="post" action="{{ url(sprintf('%s/titles', $path)) }}" data-guard data-radio-order>
+                        {{ csrf() }}
+                        <input type="hidden" name="base" value="{{ $base }}">
+                        <input type="hidden" name="order" value="{{ $order }}">
+                        <input type="hidden" name="emptied" value="">
+                        <noscript><p class="note note-warn">{{ t('radio.playlist.noscript') }}</p></noscript>
+                        @if($binned)
+                            <p class="note note-warn">{{ icon('triangle-alert') }}<span>{{ t('radio.playlist.binned') }}</span></p>
+                        @endif
+                @endif
+                <ol class="sort">
+                    @foreach($entries as $entry)
+                        <li data-entry="{{ $entry['id'] }}">
+                            @if($sortable)
+                                @include('admin/grip', ['name' => $entry['name']])
+                            @endif
+                            <div class="sort-main">
+                                @if($entry['url'] !== null)
+                                    <a href="{{ url($entry['url']) }}">{{ $entry['name'] }}</a>
+                                @else
+                                    <span>{{ $entry['name'] }}</span>
+                                @endif
+                                <small class="box-where">{{ $entry['duration'] }}</small>
+                                @if($entry['state'] !== 'ready')
+                                    <span class="tag tag-off">{{ t(sprintf('radio.library.state.%s', $entry['state'])) }}</span>
+                                @endif
+                            </div>
+                            @if($sortable)
+                                <button type="button" class="btn rs-remove" data-remove hidden aria-label="{{ t('radio.playlist.remove_title', ['name' => $entry['name']]) }}" title="{{ t('radio.playlist.remove') }}">{{ icon('x') }}</button>
+                            @endif
+                        </li>
+                    @endforeach
+                </ol>
+                @if($sortable)
+                        <button class="btn btn-main">{{ t('radio.playlist.save_order') }}</button>
+                    </form>
+                @endif
+            @endif
+        </section>
+    @endif
+
     @if($changes)
         <form method="post" action="{{ url($path) }}" class="panel narrow">
             {{ csrf() }}
